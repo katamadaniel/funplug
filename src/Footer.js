@@ -76,7 +76,7 @@ const Footer = () => {
               component={RouterLink}
               to="/privacy-policy"
               sx={{
-                fontSize: "0.85rem",
+                fontSize: "0.9375rem",
                 color: "text.secondary",
                 textDecoration: "none",
                 "&:hover": { color: "primary.main", textDecoration: "underline" },
@@ -88,7 +88,7 @@ const Footer = () => {
               component={RouterLink}
               to="/terms-of-service"
               sx={{
-                fontSize: "0.85rem",
+                fontSize: "0.9375rem",
                 color: "text.secondary",
                 textDecoration: "none",
                 "&:hover": { color: "primary.main", textDecoration: "underline" },
@@ -100,7 +100,7 @@ const Footer = () => {
               component={RouterLink}
               to="/user-agreement"
               sx={{
-                fontSize: "0.85rem",
+                fontSize: "0.9375rem",
                 color: "text.secondary",
                 textDecoration: "none",
                 "&:hover": { color: "primary.main", textDecoration: "underline" },

@@ -47,12 +47,19 @@ export const CustomThemeProvider = ({ children }) => {
         },
         typography: {
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-          body1: { lineHeight: 1.65 },
-          body2: { lineHeight: 1.55 },
-          h3: { fontWeight: 800, letterSpacing: "-0.02em" },
-          h4: { fontWeight: 800, letterSpacing: "-0.02em" },
+          body1: { fontSize: "1.0625rem", lineHeight: 1.65 },
+          body2: { fontSize: "0.9375rem", lineHeight: 1.55 },
+          button: {
+            fontSize: "0.9375rem",
+            fontWeight: 600,
+            lineHeight: 1.4,
+            textTransform: "none",
+          },
+          caption: { fontSize: "0.8125rem", lineHeight: 1.45 },
+          h3: { fontWeight: 600, letterSpacing: "-0.02em" },
+          h4: { fontWeight: 600, letterSpacing: "-0.02em" },
           h6: {
-            fontWeight: 700,
+            fontWeight: 400,
           },
         },
         components: {
