@@ -25,7 +25,7 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 
-const googleAuthEnabled = Boolean(process.env.REACT_APP_GOOGLE_CLIENT_ID);
+const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
 
 const Login = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
   const [formData, setFormData] = useState({ email: "", password: "" });

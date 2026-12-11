@@ -14,7 +14,7 @@ const category = [
   'Creative Artist', 'Event Host', 'Event Planner', 'Vendor Services'
 ];
 
-const googleAuthEnabled = Boolean(process.env.REACT_APP_GOOGLE_CLIENT_ID);
+const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
 
 const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
   const [formData, setFormData] = useState({
