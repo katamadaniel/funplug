@@ -215,7 +215,16 @@ const AdminNotifications = () => {
 
       {/* Drawer for Chat or Problem Report */}
       <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <div style={{ width: 350, padding: 20, display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <Box
+          sx={{
+            width: { xs: "min(100vw, 350px)", sm: 350 },
+            maxWidth: "100%",
+            p: { xs: 2, sm: 2.5 },
+            display: "flex",
+            flexDirection: "column",
+            height: "100%",
+          }}
+        >
           {selectedTab === 'problemReports' && selectedUserId && (
             <div>
               <Typography variant="h6">Problem Report Details</Typography>
@@ -344,7 +353,7 @@ const AdminNotifications = () => {
               </Button>
             </Box>
           )}
-        </div>
+        </Box>
       </Drawer>
     </div>
   );

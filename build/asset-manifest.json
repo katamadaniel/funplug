@@ -1,0 +1,30 @@
+{
+  "files": {
+    "main.css": "/static/css/main.5fca3b40.css",
+    "main.js": "/static/js/main.6de3f803.js",
+    "static/js/453.46f47c64.chunk.js": "/static/js/453.46f47c64.chunk.js",
+    "static/media/fa-solid-900.ttf": "/static/media/fa-solid-900.2582b0e4bcf85eceead0.ttf",
+    "static/media/mission.jpg": "/static/media/mission.5d85b58ba0861c9aeb2a.jpg",
+    "static/media/fa-brands-400.ttf": "/static/media/fa-brands-400.1815e00441357e01619e.ttf",
+    "static/media/fa-solid-900.woff2": "/static/media/fa-solid-900.2463b90d9a316e4e5294.woff2",
+    "static/media/FunPlug.png": "/static/media/FunPlug.aaf33165d05adf06cedd.png",
+    "static/media/fa-brands-400.woff2": "/static/media/fa-brands-400.c210719e60948b211a12.woff2",
+    "static/media/fa-regular-400.ttf": "/static/media/fa-regular-400.914997e1bdfc990d0897.ttf",
+    "static/media/funplug-icon.png": "/static/media/funplug-icon.d00de03778ef8e5c7dfd.png",
+    "static/media/fa-regular-400.woff2": "/static/media/fa-regular-400.89999bdf5d835c012025.woff2",
+    "static/media/fa-v4compatibility.ttf": "/static/media/fa-v4compatibility.da94ef451f4969af06e6.ttf",
+    "static/media/fa-v4compatibility.woff2": "/static/media/fa-v4compatibility.ea8f94e1d22e0d35ccd4.woff2",
+    "index.html": "/index.html",
+    "static/media/slick.svg": "/static/media/slick.2630a3e3eab21c607e21.svg",
+    "static/media/slick.eot": "/static/media/slick.a4e97f5a2a64f0ab1323.eot",
+    "static/media/slick.ttf": "/static/media/slick.c94f7671dcc99dce43e2.ttf",
+    "static/media/slick.woff": "/static/media/slick.295183786cd8a1389865.woff",
+    "main.5fca3b40.css.map": "/static/css/main.5fca3b40.css.map",
+    "main.6de3f803.js.map": "/static/js/main.6de3f803.js.map",
+    "453.46f47c64.chunk.js.map": "/static/js/453.46f47c64.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.5fca3b40.css",
+    "static/js/main.6de3f803.js"
+  ]
+}

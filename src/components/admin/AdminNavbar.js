@@ -7,8 +7,6 @@ import { useNavigate } from 'react-router-dom';
 import { fetchAdminProfile } from '../../services/adminService';
 import { useThemeMode } from '../../theme/ThemeContext';
 
-const API_URL = process.env.REACT_APP_API_URL;
-
 const AdminNavbar = ({ admin, setAdminAuthenticated, setAdmin }) => {
   const navigate = useNavigate();
   const { mode, toggleTheme } = useThemeMode();
@@ -49,25 +47,29 @@ const AdminNavbar = ({ admin, setAdminAuthenticated, setAdmin }) => {
       position="sticky"
       elevation={0}
       sx={{
-        background: (theme) => theme.palette.mode === "dark"
-          ? "rgba(18,26,45,0.82)"
-          : "rgba(20,15,45,0.94)",
+        bgcolor: "background.paper",
+        color: "text.primary",
         backdropFilter: "blur(18px)",
-        borderBottom: "1px solid rgba(255,255,255,0.12)",
+        borderBottom: 1,
+        borderColor: "divider",
       }}
     >
-      <Toolbar>
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+      <Toolbar sx={{ minHeight: { xs: 56, sm: 64 }, px: { xs: 1, sm: 2 }, gap: { xs: 1, sm: 2 } }}>
+        <Typography
+          variant="h6"
+          component="div"
+          sx={{ flexGrow: 1, minWidth: 0, fontWeight: 700, fontSize: { xs: "1.0625rem", sm: "1.25rem" }, whiteSpace: "nowrap" }}
+        >
           Admin Portal
         </Typography>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', ml: 'auto' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, gap: { xs: 0.25, sm: 1 } }}>
           <Tooltip title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
             <IconButton
               onClick={toggleTheme}
               color="inherit"
               aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              sx={{ mr: 1 }}
+              sx={{ p: { xs: 0.5, sm: 1 } }}
             >
               {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
             </IconButton>
@@ -75,15 +77,15 @@ const AdminNavbar = ({ admin, setAdminAuthenticated, setAdmin }) => {
 
           <Avatar
             alt={admin?.name || 'Admin'}
-            src={admin?.avatarUrl ? `${API_URL}${admin.avatarUrl}` : '/default-avatar.png'}
-            sx={{ mr: 2, bgcolor: 'secondary.main', width: 40, height: 40 }}
+            src={admin?.avatar?.url || '/default-avatar.png'}
+            sx={{ bgcolor: 'secondary.main', width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 } }}
           />
 
           <Button
             color="inherit"
             onClick={handleLogout}
             startIcon={<LogoutIcon />}
-            sx={{ textTransform: 'none' }}
+            sx={{ px: { xs: 0.75, sm: 2 }, minWidth: 0, whiteSpace: "nowrap" }}
           >
             Logout
           </Button>

@@ -2,6 +2,22 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Google sign-in setup
+
+Create a Google OAuth 2.0 **Web application** client ID and configure the same client ID in both environments:
+
+- Frontend: `REACT_APP_GOOGLE_CLIENT_ID`
+- Backend: `GOOGLE_CLIENT_ID`
+
+In Google Cloud Console, add each exact app origin under **Authorized JavaScript origins** (no path or trailing slash), for example:
+
+- Local development: `http://localhost:3000`
+- Production: `https://your-app-domain.example`
+
+The browser origin must be authorized for the exact client ID configured in the frontend. The backend verifies each Google ID token against the same client ID. After changing either `.env` file, restart the corresponding server so it reloads the setting. The backend's `ALLOWED_ORIGINS` CORS setting is separate and must also allow the frontend origin.
+
+Google signup requires accepting the platform terms and completing the profile before protected account features are available.
+
 ## Available Scripts
 
 In the project directory, you can run:

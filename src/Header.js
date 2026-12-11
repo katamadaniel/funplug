@@ -20,6 +20,7 @@ import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 
 import { useThemeMode } from "./theme/ThemeContext";
+import { usePlatformSettings } from "./contexts/PlatformSettingsContext";
 import { getAvatarUrl } from "./utils/avatar";
 import funplugIcon from "./funplug-icon.png";
 
@@ -27,6 +28,7 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:768px)");
   const { mode, toggleTheme } = useThemeMode();
+  const { settings } = usePlatformSettings();
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [mobileMenu, setMobileMenu] = useState(null);
@@ -34,7 +36,7 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
   const avatarSrc = useMemo(() => {
     if (!user?.avatar) return null;
     return getAvatarUrl(user);
-  }, [user?.avatar]);
+  }, [user]);
 
   const navigateAndScroll = (path) => {
     navigate(path);
@@ -62,7 +64,15 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
         borderColor: "divider",
       }}
     >
-      <Toolbar sx={{ justifyContent: "space-between", minHeight: { xs: 62, sm: 70 } }}>
+      <Toolbar
+        sx={{
+          justifyContent: "space-between",
+          minHeight: { xs: 62, sm: 70 },
+          px: { xs: 1, sm: 2 },
+          gap: { xs: 0.5, sm: 1 },
+          flexWrap: "nowrap",
+        }}
+      >
         {/* LOGO */}
         <Box
           onClick={() => navigate("/")}
@@ -70,49 +80,69 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
             display: "flex",
             alignItems: "center",
             cursor: "pointer",
-            gap: 1,
+            gap: { xs: 0.5, sm: 1 },
+            flexShrink: 0,
+            whiteSpace: "nowrap",
           }}
         >
           <Box
-                component="img"
-                src={funplugIcon}
-                alt="FunPlug logo"
+            component="img"
+            src={funplugIcon}
+            alt={`${settings.brandName} logo`}
             sx={{
-              width: 40,
-              height: 40,
+              width: { xs: 34, sm: 40 },
+              height: { xs: 34, sm: 40 },
               backgroundSize: "contain",
               backgroundRepeat: "no-repeat",
               backgroundPosition: "center",
             }}
           />
-          <Typography variant="h6" fontWeight={800}>
-            FunPlug
+          <Typography
+            variant="h6"
+            fontWeight={800}
+            sx={{
+              fontSize: { xs: "1.125rem", sm: "1.25rem" },
+              maxWidth: { xs: 120, sm: 240 },
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {settings.brandName}
           </Typography>
         </Box>
 
         {/* RIGHT */}
         {!isAuthenticated ? (
-          <Box display="flex" alignItems="center" gap={0.5}>
-            <Tooltip title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-              <IconButton
-                onClick={toggleTheme}
-                aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              >
-                {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
-              </IconButton>
-            </Tooltip>
-            <Button onClick={() => navigate("/login")}>Login</Button>
-            <Button variant="contained" onClick={() => navigate("/signup")}>
-              Signup
+          <Box
+            display="flex"
+            alignItems="center"
+            gap={{ xs: 0, sm: 0.5 }}
+            sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+          >
+            <Button
+              onClick={() => navigate("/login")}
+              sx={{ minWidth: 0, px: { xs: 0.75, sm: 2 }, fontSize: { xs: "0.875rem", sm: "0.9375rem" } }}
+            >
+              Login
             </Button>
+            {settings.allowRegistration && (
+              <Button
+                variant="contained"
+                onClick={() => navigate("/signup")}
+                sx={{ minWidth: 0, px: { xs: 1, sm: 2 }, fontSize: { xs: "0.875rem", sm: "0.9375rem" } }}
+              >
+                Signup
+              </Button>
+            )}
           </Box>
         ) : (
-          <Box display="flex" alignItems="center" gap={1}>
+          <Box display="flex" alignItems="center" gap={{ xs: 0.5, sm: 1 }} sx={{ flexShrink: 0 }}>
             {/* THEME TOGGLE */}
             <Tooltip title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
               <IconButton
                 onClick={toggleTheme}
                 aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                sx={{ p: { xs: 0.5, sm: 1 } }}
               >
                 {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
               </IconButton>
@@ -121,7 +151,10 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
             {/* MOBILE */}
             {isMobile ? (
               <>
-                <IconButton onClick={(e) => setMobileMenu(e.currentTarget)}>
+                <IconButton
+                  aria-label="Open account menu"
+                  onClick={(e) => setMobileMenu(e.currentTarget)}
+                >
                   {avatarSrc ? (
                     <Avatar
                       key={avatarSrc || "no-avatar"}

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { signup } from './services/userService';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { signup, signupWithGoogle, fetchProfile } from './services/userService';
 import { parseApiError } from './utils/errorHandler';
 import usePageMeta from './hooks/usePageMeta';
-import { Container, TextField, Button, Select, MenuItem, InputLabel, FormControl, Typography, IconButton, 
-  InputAdornment, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogActions, Snackbar, Alert } from '@mui/material';
+import GoogleAuthButton from './components/auth/GoogleAuthButton';
+import { Container, TextField, Button, Select, MenuItem, InputLabel, FormControl, Typography, IconButton,
+  InputAdornment, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogActions, Snackbar, Alert,
+  Paper, Divider, Box, Link as MuiLink } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
@@ -12,7 +14,9 @@ const category = [
   'Creative Artist', 'Event Host', 'Event Planner', 'Vendor Services'
 ];
 
-const Signup = () => {
+const googleAuthEnabled = Boolean(process.env.REACT_APP_GOOGLE_CLIENT_ID);
+
+const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -146,9 +150,64 @@ const Signup = () => {
     }
   };
 
+  const handleGoogleCredential = async (credential) => {
+    if (!credential) {
+      showToast('Google sign-up was not completed. Please try again.', 'error');
+      return;
+    }
+
+    if (!formData.agreedToTerms) {
+      showToast('Please agree to the terms before continuing with Google.', 'warning');
+      return;
+    }
+
+    setLoading(true);
+    let googleToken;
+    try {
+      const result = await signupWithGoogle(credential);
+      googleToken = result.token;
+      localStorage.setItem('token', googleToken);
+      const profile = await fetchProfile();
+
+      setUser?.(profile);
+      setIsAuthenticated?.(true);
+      setProfileComplete?.(Boolean(profile.profileComplete));
+      showToast('Account created. Complete your profile to start using FunPlug.', 'info');
+      setTimeout(() => navigate('/profile'), 800);
+    } catch (error) {
+      if (googleToken && localStorage.getItem('token') === googleToken) {
+        localStorage.removeItem('token');
+      }
+      console.error('Error signing up with Google:', error);
+      showToast(parseApiError(error).message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Container maxWidth="xs">
-      <Typography variant="h4" gutterBottom>Signup</Typography>
+    <Container maxWidth="sm" sx={{ py: { xs: 3, sm: 6 } }}>
+      <Paper
+        elevation={0}
+        sx={{
+          maxWidth: 560,
+          mx: 'auto',
+          p: { xs: 2.5, sm: 4 },
+          borderRadius: 4,
+          bgcolor: 'background.paper',
+          border: 1,
+          borderColor: 'divider',
+          boxShadow: (theme) => theme.palette.mode === 'dark'
+            ? '0 18px 50px rgba(0,0,0,.24)'
+            : '0 18px 50px rgba(24,32,51,.08)',
+        }}
+      >
+      <Typography variant="h4" align="center" fontWeight={800} gutterBottom>
+        Create your account
+      </Typography>
+      <Typography align="center" color="text.secondary" sx={{ mb: 2.5 }}>
+        Join FunPlug to discover and manage event experiences.
+      </Typography>
       <form onSubmit={handleSubmit}>
         <TextField
           fullWidth
@@ -188,13 +247,15 @@ const Signup = () => {
             value={formData.gender}
             onChange={handleChange}
             error={!!errors.gender}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-            PaperProps={{
-              sx: {
-                maxWidth: '90vw',
-                overflow: 'hidden'
-              }
+            MenuProps={{
+              anchorOrigin: { vertical: 'bottom', horizontal: 'right' },
+              transformOrigin: { vertical: 'top', horizontal: 'right' },
+              PaperProps: {
+                sx: {
+                  maxWidth: '90vw',
+                  overflow: 'hidden',
+                },
+              },
             }}
           >
             <MenuItem value=""><em>Select Gender</em></MenuItem>
@@ -240,45 +301,59 @@ const Signup = () => {
           }}
         />
         <FormControlLabel
-          control={<Checkbox checked={formData.agreedToTerms} onChange={(e) => setFormData({ ...formData, agreedToTerms: e.target.checked })} />}
+          control={<Checkbox checked={formData.agreedToTerms} onChange={(e) => {
+            setFormData({ ...formData, agreedToTerms: e.target.checked });
+            if (e.target.checked) setErrors({ ...errors, agreedToTerms: '' });
+          }} />}
           label={
             <Typography variant="body2">
               I agree to the{' '}
-              <Link
-                to="/user-agreement"
-                style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 500 }}
-              >
+              <MuiLink component={RouterLink} to="/user-agreement" underline="hover" fontWeight={600}>
                 User Agreement
-              </Link>
+              </MuiLink>
               {', '}
-              <Link
-                to="/terms-of-service"
-                style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 500 }}
-              >
+              <MuiLink component={RouterLink} to="/terms-of-service" underline="hover" fontWeight={600}>
                 Terms of Service
-              </Link>
+              </MuiLink>
               {', and '}
-              <Link
-                to="/privacy-policy"
-                style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 500 }}
-              >
+              <MuiLink component={RouterLink} to="/privacy-policy" underline="hover" fontWeight={600}>
                 Privacy Policy
-              </Link>
+              </MuiLink>
             </Typography>
           }
         />
         {errors.agreedToTerms && <Typography color="error">{errors.agreedToTerms}</Typography>}
+        {googleAuthEnabled && (
+          <Box sx={{ mt: 2 }}>
+            <Divider sx={{ mb: 2, color: 'text.secondary' }}>or continue with Google</Divider>
+            <GoogleAuthButton
+              onCredential={handleGoogleCredential}
+              disabled={loading || !formData.agreedToTerms}
+            />
+            {!formData.agreedToTerms && (
+              <Typography variant="caption" color="text.secondary" display="block" align="center" sx={{ mt: 1 }}>
+                Agree to the terms above to continue with Google.
+              </Typography>
+            )}
+          </Box>
+        )}
         <Button
         type="submit"
         variant="contained"
         color="primary"
         fullWidth
-        sx={{ display: 'block', margin: '20px auto' }}
+        sx={{ display: 'block', mt: 2.5, minHeight: 48, fontSize: '1rem' }}
         disabled={loading}
         >
-          {loading ? <i className="fas fa-spinner fa-spin"></i> : 'Signup'}
+          {loading ? <i className="fas fa-spinner fa-spin"></i> : 'Create account'}
         </Button>
       </form>
+      <Typography align="center" sx={{ mt: 2 }}>
+        Already have an account?{" "}
+        <MuiLink component={RouterLink} to="/login" underline="hover" fontWeight={600}>
+          Log in
+        </MuiLink>
+      </Typography>
       <Dialog open={termsOpen} onClose={() => setTermsOpen(false)}>
         <DialogTitle>Terms and Conditions</DialogTitle>
         <DialogContent>
@@ -411,11 +486,12 @@ By using FunPlug, you agree to these terms. If you have any questions, contact u
           onClose={handleCloseToast}
           severity={toast.severity}
           variant="filled"
-          sx={{ width: "100%" }}
+          sx={{ width: "100%", borderRadius: 2, boxShadow: 4 }}
         >
           {toast.message}
         </Alert>
       </Snackbar>
+      </Paper>
     </Container>
   );
 };

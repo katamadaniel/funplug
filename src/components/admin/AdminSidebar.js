@@ -36,7 +36,7 @@ const SIDEBAR_COLLAPSED_WIDTH = 80;
 
 const AdminSidebar = ({ adminProfile }) => {
   const location = useLocation();
-  const isMobile = useMediaQuery("(max-width:900px)");
+  const isMobile = useMediaQuery("(max-width:899.95px)");
 
   const role = adminProfile?.role;
 
@@ -177,7 +177,7 @@ const AdminSidebar = ({ adminProfile }) => {
             />
 
             <Box>
-              <Typography fontWeight={900} sx={{ fontSize: "1rem" }}>
+              <Typography fontWeight={700} sx={{ fontSize: "1rem" }}>
                 FunPlug Admin
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary" }}>
@@ -254,7 +254,7 @@ const AdminSidebar = ({ adminProfile }) => {
                   <ListItemText
                     primary={item.label}
                     primaryTypographyProps={{
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: "0.95rem",
                     }}
                   />
@@ -266,7 +266,7 @@ const AdminSidebar = ({ adminProfile }) => {
       </Box>
 
       {/* FOOTER */}
-      <Box sx={{ borderTop: "1px solid #eee", p: 1 }}>
+      <Box sx={{ borderTop: 1, borderColor: "divider", p: 1 }}>
         <Divider sx={{ mb: 1 }} />
 
         <List>
@@ -298,7 +298,7 @@ const AdminSidebar = ({ adminProfile }) => {
                 <ListItemText
                   primary="Settings"
                   primaryTypographyProps={{
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: "0.95rem",
                   }}
                 />
@@ -351,8 +351,8 @@ const AdminSidebar = ({ adminProfile }) => {
             onClick={toggleMobile}
             sx={{
               position: "fixed",
-              top: 16,
-              left: 16,
+              top: { xs: 64, sm: 72 },
+              left: { xs: 12, sm: 16 },
               zIndex: 1400,
               bgcolor: "background.paper",
               boxShadow: 2,
@@ -376,6 +376,8 @@ const AdminSidebar = ({ adminProfile }) => {
         "& .MuiDrawer-paper": {
           width: collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH,
           boxSizing: "border-box",
+          top: { xs: 56, sm: 64 },
+          height: { xs: "calc(100vh - 56px)", sm: "calc(100vh - 64px)" },
           borderRight: 1,
           borderColor: "divider",
           bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(18,26,45,0.88)" : "rgba(255,255,255,0.88)",

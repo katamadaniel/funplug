@@ -109,7 +109,7 @@ const toInputDate = (date) => {
 };
 
 const AdminTasks = ({ adminProfile }) => {
-  const isMobile = useMediaQuery("(max-width:900px)");
+  const isMobile = useMediaQuery("(max-width:899.95px)");
   const isSuperAdmin = adminProfile?.role === "SUPER_ADMIN";
 
   const [tasks, setTasks] = useState([]);

@@ -1,8 +1,16 @@
-import axiosInstance from '../axiosInstance';
-import { signup, login, fetchProfile, updateProfile, logoutUser } from './userService';
+import axiosInstance from './axiosInstance';
+import {
+  signup,
+  login,
+  signupWithGoogle,
+  loginWithGoogle,
+  fetchProfile,
+  updateProfile,
+  logoutUser,
+} from './userService';
 
 // Mock axios
-jest.mock('../axiosInstance');
+jest.mock('./axiosInstance');
 
 describe('userService', () => {
   beforeEach(() => {
@@ -44,7 +52,10 @@ describe('userService', () => {
 
       axiosInstance.post.mockRejectedValue(mockError);
 
-      await expect(signup({})).rejects.toEqual(mockError);
+      await expect(signup({})).rejects.toMatchObject({
+        message: 'User already exists',
+        isValidationError: false,
+      });
     });
   });
 
@@ -74,6 +85,30 @@ describe('userService', () => {
       expect(result).toEqual(mockResponse.data);
     });
 
+    describe('Google authentication', () => {
+      it('sends Google signup credentials and requires terms acceptance', async () => {
+        const response = { data: { token: 'google-token', profileComplete: false } };
+        axiosInstance.post.mockResolvedValue(response);
+
+        await expect(signupWithGoogle('id-token')).resolves.toEqual(response.data);
+        expect(axiosInstance.post).toHaveBeenCalledWith(
+          `${process.env.REACT_APP_API_URL}/api/users/google/signup`,
+          { idToken: 'id-token', agreedToTerms: true }
+        );
+      });
+
+      it('sends Google login credentials to the login endpoint', async () => {
+        const response = { data: { token: 'google-token', profileComplete: true } };
+        axiosInstance.post.mockResolvedValue(response);
+
+        await expect(loginWithGoogle('id-token')).resolves.toEqual(response.data);
+        expect(axiosInstance.post).toHaveBeenCalledWith(
+          `${process.env.REACT_APP_API_URL}/api/users/google/login`,
+          { idToken: 'id-token' }
+        );
+      });
+    });
+
     it('should throw error when login fails', async () => {
       const mockError = {
         response: {
@@ -83,7 +118,10 @@ describe('userService', () => {
 
       axiosInstance.post.mockRejectedValue(mockError);
 
-      await expect(login({})).rejects.toEqual(mockError);
+      await expect(login({})).rejects.toMatchObject({
+        message: 'Invalid credentials',
+        isValidationError: false,
+      });
     });
   });
 
@@ -119,7 +157,10 @@ describe('userService', () => {
 
       axiosInstance.get.mockRejectedValue(mockError);
 
-      await expect(fetchProfile()).rejects.toEqual(mockError);
+      await expect(fetchProfile()).rejects.toMatchObject({
+        message: 'Unauthorized',
+        isValidationError: false,
+      });
     });
   });
 
@@ -153,19 +194,14 @@ describe('userService', () => {
   });
 
   describe('logoutUser', () => {
-    it('should call logout API', async () => {
-      const mockResponse = {
-        data: { message: 'Logged out successfully' }
-      };
+    it('clears local user credentials', async () => {
+      localStorage.setItem('token', 'token');
+      localStorage.setItem('userId', 'user-id');
 
-      axiosInstance.post.mockResolvedValue(mockResponse);
+      await logoutUser();
 
-      const result = await logoutUser();
-
-      expect(axiosInstance.post).toHaveBeenCalledWith(
-        `${process.env.REACT_APP_API_URL}/api/users/logout`
-      );
-      expect(result).toEqual(mockResponse.data);
+      expect(localStorage.getItem('token')).toBeNull();
+      expect(localStorage.getItem('userId')).toBeNull();
     });
   });
 });

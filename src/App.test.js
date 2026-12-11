@@ -1,10 +1,31 @@
 import { render, screen } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { CustomThemeProvider } from './theme/ThemeContext';
 
 // Mock the contexts and services
+jest.mock('react-slick', () => () => null);
+jest.mock('react-leaflet', () => {
+  const React = require('react');
+  return {
+    MapContainer: ({ children }) => React.createElement('div', null, children),
+    TileLayer: () => null,
+    Marker: () => null,
+    useMap: () => ({}),
+    useMapEvents: () => ({}),
+  };
+});
+
+jest.mock('./Home', () => () => null);
+
 jest.mock('./contexts/LocationContext', () => ({
   LocationProvider: ({ children }) => <div>{children}</div>,
+}));
+
+jest.mock('./contexts/PlatformSettingsContext', () => ({
+  PlatformSettingsProvider: ({ children }) => <>{children}</>,
+  usePlatformSettings: () => ({
+    settings: { brandName: 'FunPlug', allowRegistration: true },
+  }),
 }));
 
 jest.mock('./contexts/CacheContext', () => ({
@@ -52,23 +73,26 @@ jest.mock('./services/userService', () => ({
 jest.mock('./services/adminService', () => ({
   fetchAdminProfile: jest.fn(),
   logoutAdmin: jest.fn(),
+  fetchPublicPlatformSettings: jest.fn().mockResolvedValue({
+    brandName: 'FunPlug',
+    supportEmail: '',
+    supportPhone: '',
+    allowRegistration: true,
+  }),
+  updatePlatformSettings: jest.fn(),
 }));
 
 jest.mock('./hooks/useOffline', () => jest.fn(() => false));
 
 jest.mock('./utils/decodeToken', () => jest.fn(() => ({ exp: Date.now() / 1000 + 3600 })));
 
-const renderWithRouter = (component) => {
-  return render(
-    <BrowserRouter>
-      {component}
-    </BrowserRouter>
-  );
-};
-
 test('renders FunPlug header', () => {
-  renderWithRouter(<App />);
-  const headerElement = screen.getByText(/FunPlug/i);
+  render(
+    <CustomThemeProvider>
+      <App />
+    </CustomThemeProvider>
+  );
+  const headerElement = screen.getByAltText('FunPlug logo');
   expect(headerElement).toBeInTheDocument();
 });
 
@@ -83,7 +107,11 @@ test('renders login and signup buttons when not authenticated', () => {
     writable: true,
   });
 
-  renderWithRouter(<App />);
+  render(
+    <CustomThemeProvider>
+      <App />
+    </CustomThemeProvider>
+  );
 
   const loginButton = screen.getByText(/Login/i);
   const signupButton = screen.getByText(/Signup/i);

@@ -13,8 +13,11 @@ import FacebookIcon from "@mui/icons-material/Facebook";
 import TwitterIcon from "@mui/icons-material/Twitter";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
+import { usePlatformSettings } from "./contexts/PlatformSettingsContext";
 
 const Footer = () => {
+  const { settings } = usePlatformSettings();
+
   return (
     <Box
       component="footer"
@@ -62,11 +65,25 @@ const Footer = () => {
         {/* INFO & LEGAL LINKS */}
         <Grid item xs={12} md={4} textAlign="center">
           <Typography variant="h6" fontWeight={700}>
-            FunPlug
+            {settings.brandName}
           </Typography>
           <Typography variant="body2" color="text.secondary" mt={1} mb={2}>
             Events, Venues & Services Management Platform
           </Typography>
+          {(settings.supportEmail || settings.supportPhone) && (
+            <Stack spacing={0.5} alignItems="center" sx={{ mb: 2 }}>
+              {settings.supportEmail && (
+                <Link href={`mailto:${settings.supportEmail}`} color="text.secondary">
+                  {settings.supportEmail}
+                </Link>
+              )}
+              {settings.supportPhone && (
+                <Link href={`tel:${settings.supportPhone}`} color="text.secondary">
+                  {settings.supportPhone}
+                </Link>
+              )}
+            </Stack>
+          )}
 
           <Divider sx={{ my: 2 }} />
 
@@ -113,7 +130,7 @@ const Footer = () => {
           <Divider sx={{ my: 2 }} />
 
           <Typography variant="caption" color="text.secondary">
-            © {new Date().getFullYear()} FunPlug. All rights reserved.
+            © {new Date().getFullYear()} {settings.brandName}. All rights reserved.
           </Typography>
         </Grid>
 

@@ -1,6 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
+import { useMediaQuery } from '@mui/material';
 import Header from './Header';
+
+jest.mock('@mui/material', () => ({
+  ...jest.requireActual('@mui/material'),
+  useMediaQuery: jest.fn(() => false),
+}));
 
 // Mock the theme context
 jest.mock('./theme/ThemeContext', () => ({
@@ -8,11 +14,6 @@ jest.mock('./theme/ThemeContext', () => ({
     mode: 'light',
     toggleTheme: jest.fn(),
   }),
-}));
-
-// Mock the avatar utility
-jest.mock('./utils/avatar', () => ({
-  getAvatarUrl: jest.fn((user) => user?.avatar || null),
 }));
 
 const renderWithRouter = (component) => {
@@ -28,6 +29,7 @@ describe('Header Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useMediaQuery.mockReturnValue(false);
   });
 
   describe('when user is not authenticated', () => {
@@ -42,6 +44,7 @@ describe('Header Component', () => {
 
       expect(screen.getByText('Login')).toBeInTheDocument();
       expect(screen.getByText('Signup')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Switch to (light|dark) mode/)).not.toBeInTheDocument();
     });
 
     it('does not render user avatar or menu', () => {
@@ -89,7 +92,7 @@ describe('Header Component', () => {
       );
 
       // Should show skeleton for desktop view
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
+      expect(document.querySelector('.MuiSkeleton-root')).toBeInTheDocument();
     });
 
     it('calls onLogout when logout is clicked', () => {
@@ -121,13 +124,14 @@ describe('Header Component', () => {
         />
       );
 
-      const themeButton = screen.getByLabelText('Toggle theme');
+      const themeButton = screen.getByLabelText('Switch to dark mode');
       expect(themeButton).toBeInTheDocument();
     });
   });
 
   describe('mobile view', () => {
     beforeEach(() => {
+      useMediaQuery.mockReturnValue(true);
       // Mock mobile screen size
       Object.defineProperty(window, 'innerWidth', {
         writable: true,
@@ -170,7 +174,7 @@ describe('Header Component', () => {
       );
 
       // Click on mobile menu button
-      const menuButton = screen.getByRole('button');
+      const menuButton = screen.getByRole('button', { name: /account menu/i });
       fireEvent.click(menuButton);
 
       // Check if menu items are visible

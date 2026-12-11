@@ -3,7 +3,7 @@ import React, { useCallback, useState, useEffect } from "react";
 import {
   Grid, TextField, Button, Avatar, Typography, CircularProgress, Box,
   TableContainer,Table, TableBody, TableCell, TableHead, TableRow, IconButton,
-  Stack, Rating, Chip, Divider, Paper
+  Stack, Rating, Chip, Divider, Paper, Alert, Snackbar, MenuItem
 } from "@mui/material";
 import usePageMeta from "./hooks/usePageMeta";
 import VerifiedIcon from "@mui/icons-material/Verified";
@@ -33,13 +33,17 @@ import {
 } from "recharts";
 
 const API_URL = process.env.REACT_APP_API_URL;
-const Profile = ({ token }) => {
+const Profile = ({ token, setProfileComplete }) => {
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const [toast, setToast] = useState({ open: false, message: "", severity: "info" });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileErrors, setProfileErrors] = useState({});
   const [activeTab, setActiveTab] = useState("about");
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState("");
   const [walletOverview, setWalletOverview] = useState(null);
   const [commissionRate, setCommissionRate] = useState(0);
   const [withdrawalRequests, setWithdrawalRequests] = useState([]);
@@ -96,6 +100,7 @@ const Profile = ({ token }) => {
           followers: profile.followersCount || 0,
           profileViews: profile.stats?.profileViews || 0,
         });
+        setEditMode(profile.profileComplete === false);
 
         if (activeTab === "wallet") {
           await loadWallet();
@@ -241,22 +246,29 @@ const Profile = ({ token }) => {
     }
   };
 
-  const fetchUserReviews = async () => {
+  const fetchUserReviews = useCallback(async () => {
+    if (!user?._id) return;
     try {
       setReviewsLoading(true);
+      setReviewsError("");
       const res = await axios.get(`${API_URL}/api/reviews/user/${user._id}`);
       setReviews(res.data.reviews || []);
-    } catch {
-      setReviews([]);
+      setUser((previous) => ({
+        ...previous,
+        averageRating: res.data.averageRating || 0,
+        reviewCount: res.data.reviewCount || 0,
+      }));
+    } catch (error) {
+      console.error("Reviews load error:", error);
+      setReviewsError("Reviews could not be loaded. Please try again.");
     } finally {
       setReviewsLoading(false);
     }
-  };
+  }, [user?._id]);
 
   useEffect(() => {
     if (!user?._id) return;
 
-    if (activeTab === "reviews") fetchUserReviews();
     if (activeTab === "followers") loadFollowers(0);
     if (activeTab === "analytics") {
       loadAnalytics();
@@ -264,8 +276,22 @@ const Profile = ({ token }) => {
     }
   }, [activeTab, user?._id]);
 
-  const handleChange = (e) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  useEffect(() => {
+    if (user?._id) fetchUserReviews();
+  }, [user?._id, fetchUserReviews]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+    setProfileErrors((previous) => ({ ...previous, [name]: "" }));
+  };
+
+  const showToast = (message, severity = "info") => {
+    setToast({ open: true, message, severity });
+  };
 
   const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
@@ -293,9 +319,11 @@ const Profile = ({ token }) => {
 
       setUser(res.data);
       setStatusMessage("Avatar updated successfully");
+      showToast("Profile photo updated.", "success");
     } catch (err) {
       console.error(err);
       setStatusMessage("Avatar upload failed");
+      showToast("Profile photo upload failed. Please try again.", "error");
       setPreviewUrl(null);
     } finally {
       setAvatarUploading(false);
@@ -304,7 +332,24 @@ const Profile = ({ token }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setStatusMessage("Saving changes...");
+
+    const nextErrors = {};
+    if (!formData.username.trim() || formData.username.trim().length < 3) {
+      nextErrors.username = "Enter a username with at least 3 characters.";
+    }
+    if (!formData.email.trim()) nextErrors.email = "Email is required.";
+    if (!formData.phone.trim()) nextErrors.phone = "Phone number is required.";
+    if (!formData.gender) nextErrors.gender = "Choose a gender.";
+    if (!formData.category) nextErrors.category = "Choose a category.";
+    if (Object.keys(nextErrors).length) {
+      setProfileErrors(nextErrors);
+      showToast("Complete the required account details to continue.", "warning");
+      return;
+    }
+
+    setProfileErrors({});
+    setProfileSaving(true);
+    setStatusMessage("");
 
     const payload = new FormData();
 
@@ -338,12 +383,27 @@ const Profile = ({ token }) => {
     try {
       const updated = await updateProfile(payload, token);
       setUser(updated);
-      setEditMode(false);
-      setStatusMessage("Profile updated successfully");
-    } catch (err) {
-      setStatusMessage(
-        err?.response?.data?.message || "Failed to update profile"
+      setProfileComplete?.(Boolean(updated.profileComplete));
+      setFormData((previous) => ({
+        ...previous,
+        username: updated.username || previous.username,
+        email: updated.pendingEmail || updated.email || previous.email,
+        phone: updated.phone || "",
+        gender: updated.gender || "",
+        category: updated.category || "",
+      }));
+      setEditMode(updated.profileComplete === false);
+      setStatusMessage(updated.message || "Profile updated successfully.");
+      showToast(
+        updated.message || "Profile updated successfully.",
+        updated.emailChangePending ? "info" : "success"
       );
+    } catch (err) {
+      const message = err?.response?.data?.message || err?.message || "Failed to update profile.";
+      setStatusMessage(message);
+      showToast(message, "error");
+    } finally {
+      setProfileSaving(false);
     }
   };
 
@@ -374,15 +434,40 @@ const Profile = ({ token }) => {
 
   /** ---------------- RENDER ---------------- */
   return (
-    <Box maxWidth={800} mx="auto" p={3}>
+    <Box
+      sx={{
+        width: "100%",
+        maxWidth: 1080,
+        mx: "auto",
+        px: { xs: 1.5, sm: 2.5 },
+        py: { xs: 2, sm: 3 },
+        boxSizing: "border-box",
+        overflow: "hidden",
+      }}
+    >
       <Paper sx={{ p: { xs: 2, md: 2.5 }, mb: 3, borderRadius: 3, bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(18,26,45,0.78)" : "rgba(255,255,255,0.82)", border: 1, borderColor: "divider", backdropFilter: "blur(16px)" }} elevation={0}>
         <Typography variant="h6" fontWeight={800}>Your FunPlug workspace</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Keep your profile current, review feedback, watch your audience grow, and manage earnings from the tabs below.
         </Typography>
       </Paper>
+      {user.profileComplete === false && (
+        <Alert severity="info" sx={{ mb: 3, borderRadius: 3 }}>
+          Complete your username, phone number, gender, and account category to unlock the rest of your FunPlug account.
+        </Alert>
+      )}
+      {user.pendingEmail && (
+        <Alert severity="warning" sx={{ mb: 3, borderRadius: 3 }}>
+          Verify the email sent to {user.pendingEmail} to finish updating your email address.
+        </Alert>
+      )}
       {/* HEADER */}
-      <Stack direction="row" spacing={3} alignItems="center">
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={{ xs: 2, sm: 3 }}
+        alignItems={{ xs: "flex-start", sm: "center" }}
+        sx={{ minWidth: 0 }}
+      >
               <input
                 type="file"
                 accept="image/*"
@@ -425,9 +510,14 @@ const Profile = ({ token }) => {
           )}
         </Box>
 
-        <Box flex={1}>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Typography variant="h5">{user.username}</Typography>
+        <Box flex={1} sx={{ minWidth: 0, width: "100%" }}>
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+            <Typography
+              variant="h5"
+              sx={{ minWidth: 0, overflowWrap: "anywhere", fontWeight: 700 }}
+            >
+              {user.username}
+            </Typography>
             {user.accountVerified && (
               <VerifiedIcon color="primary" titleAccess="Verified account" />
             )}
@@ -460,11 +550,11 @@ const Profile = ({ token }) => {
               readOnly
             />
             <Typography variant="body2" color="text.secondary">
-              ({user.reviewCount || 0} reviews)
+              ({user.reviewCount || 0} {(user.reviewCount || 0) === 1 ? "review" : "reviews"})
             </Typography>
           </Stack>
 
-          <Stack direction="row" spacing={3} mt={1}>
+          <Stack direction="row" spacing={{ xs: 2, sm: 3 }} mt={1} flexWrap="wrap">
             <Box>
               <Typography fontWeight={600}>{ user.followers || 0}</Typography>
               <Typography variant="caption" color="text.secondary">
@@ -488,7 +578,14 @@ const Profile = ({ token }) => {
         </Box>
       </Stack>
 
-      <Stack direction="row" spacing={2} mt={3}>
+      <Stack
+        direction="row"
+        spacing={{ xs: 0.5, sm: 1 }}
+        mt={3}
+        flexWrap="wrap"
+        useFlexGap
+        sx={{ maxWidth: "100%" }}
+      >
         <Button
           variant={activeTab === "about" ? "contained" : "text"}
           onClick={() => setActiveTab("about")}
@@ -501,19 +598,19 @@ const Profile = ({ token }) => {
         >
           Reviews
         </Button>
-        <Button
+        {user.profileComplete !== false && <Button
           variant={activeTab === "analytics" ? "contained" : "text"}
           onClick={() => setActiveTab("analytics")}
         >
           Analytics
-        </Button>
-        <Button
+        </Button>}
+        {user.profileComplete !== false && <Button
           variant={activeTab === "followers" ? "contained" : "text"}
           onClick={() => setActiveTab("followers")}
         >
           Followers
-        </Button>
-        <Button
+        </Button>}
+        {user.profileComplete !== false && <Button
           variant={activeTab === "wallet" ? "contained" : "text"}
           onClick={() => {
             setActiveTab("wallet");
@@ -521,11 +618,11 @@ const Profile = ({ token }) => {
           }}
         >
           Wallet
-        </Button>
+        </Button>}
       </Stack>
 
       {/* LINKS */}
-      <Stack direction="row" spacing={1} mt={2}>
+      <Stack direction="row" spacing={1} mt={2} flexWrap="wrap">
         {user.website && (
           <IconButton href={user.website} target="_blank">
             <LanguageIcon />
@@ -558,14 +655,101 @@ const Profile = ({ token }) => {
           <Grid>
             <Box mt={3}>
             {/* EDIT BUTTONS */}
-              <Button variant="outlined" onClick={() => setEditMode(!editMode)}>
-                  {editMode ? "Cancel" : "Edit Profile"}
-              </Button>
+              {user.profileComplete !== false && !editMode && (
+                <Button variant="outlined" onClick={() => setEditMode(true)}>
+                  Edit Profile
+                </Button>
+              )}
 
             {/* EDIT FORMS */}
             {editMode && (
               <Box component="form" mt={3} onSubmit={handleSubmit}>
                 <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      label="Username"
+                      name="username"
+                      value={formData.username}
+                      onChange={handleChange}
+                      error={!!profileErrors.username}
+                      helperText={profileErrors.username}
+                      fullWidth
+                      required
+                    />
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      label="Email"
+                      name="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      error={!!profileErrors.email}
+                      helperText={profileErrors.email || "Email changes require verification."}
+                      fullWidth
+                      required
+                    />
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      label="Phone number"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      error={!!profileErrors.phone}
+                      helperText={profileErrors.phone}
+                      fullWidth
+                      required
+                    />
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      select
+                      label="Gender"
+                      name="gender"
+                      value={formData.gender}
+                      onChange={handleChange}
+                      error={!!profileErrors.gender}
+                      helperText={profileErrors.gender}
+                      fullWidth
+                      required
+                    >
+                      {[...new Set([formData.gender, "male", "female", "other"])]
+                        .filter(Boolean)
+                        .map((gender) => (
+                          <MenuItem key={gender} value={gender}>
+                            {gender.charAt(0).toUpperCase() + gender.slice(1)}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  </Grid>
+                  <Grid item xs={12} sm={6}>
+                    <TextField
+                      select
+                      label="Account category"
+                      name="category"
+                      value={formData.category}
+                      onChange={handleChange}
+                      error={!!profileErrors.category}
+                      helperText={profileErrors.category}
+                      fullWidth
+                      required
+                    >
+                      {[...new Set([
+                        formData.category,
+                        "Creative Artist",
+                        "Event Host",
+                        "Event Planner",
+                        "Vendor Services",
+                      ])]
+                        .filter(Boolean)
+                        .map((option) => (
+                          <MenuItem key={option} value={option}>
+                            {option}
+                          </MenuItem>
+                        ))}
+                    </TextField>
+                  </Grid>
 
                   <Grid item xs={12}>
                     <TextField
@@ -577,7 +761,7 @@ const Profile = ({ token }) => {
                     />
                   </Grid>
 
-                  <Grid item xs={6}>
+                  <Grid item xs={12} sm={6}>
                     <TextField
                       label="City"
                       name="city"
@@ -587,7 +771,7 @@ const Profile = ({ token }) => {
                     />
                   </Grid>
 
-                  <Grid item xs={6}>
+                  <Grid item xs={12} sm={6}>
                     <TextField
                       label="Country"
                       name="country"
@@ -608,7 +792,7 @@ const Profile = ({ token }) => {
                   </Grid>
 
                   {["instagram", "twitter", "facebook", "linkedin"].map((s) => (
-                    <Grid item xs={6} key={s}>
+                    <Grid item xs={12} sm={6} key={s}>
                       <TextField
                         label={s.charAt(0).toUpperCase() + s.slice(1)}
                         name={s}
@@ -632,9 +816,44 @@ const Profile = ({ token }) => {
                   </Grid>
                 </Grid>
 
-                <Button type="submit" variant="contained" sx={{ mt: 3 }}>
-                  Save Changes
-                </Button>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} mt={3}>
+                  {user.profileComplete !== false && (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      onClick={() => {
+                        setFormData({
+                          username: user.username || "",
+                          email: user.email || "",
+                          phone: user.phone || "",
+                          gender: user.gender || "",
+                          category: user.category || "",
+                          biography: user.biography || "",
+                          shortIntro: user.shortIntro || "",
+                          city: user.location?.city || "",
+                          country: user.location?.country || "",
+                          website: user.website || "",
+                          instagram: user.socialLinks?.instagram || "",
+                          twitter: user.socialLinks?.twitter || "",
+                          facebook: user.socialLinks?.facebook || "",
+                          linkedin: user.socialLinks?.linkedin || "",
+                        });
+                        setProfileErrors({});
+                        setEditMode(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    disabled={profileSaving}
+                    sx={{ minHeight: 44 }}
+                  >
+                    {profileSaving ? "Saving..." : "Save Changes"}
+                  </Button>
+                </Stack>
               </Box>
             )}
             </Box>
@@ -642,9 +861,10 @@ const Profile = ({ token }) => {
       )}
       {activeTab === "reviews" && (
         <Box mt={3}>
+          {reviewsError && <Alert severity="error" sx={{ mb: 2 }}>{reviewsError}</Alert>}
           {reviewsLoading ? (
             <CircularProgress />
-          ) : reviews.length === 0 ? (
+          ) : reviewsError ? null : reviews.length === 0 ? (
             <Typography color="text.secondary">
               No reviews yet.
             </Typography>
@@ -674,7 +894,7 @@ const Profile = ({ token }) => {
               ))}
             </Stack>
           )}
-          {!reviewsLoading && reviews.length === 0 && (
+          {!reviewsLoading && !reviewsError && reviews.length === 0 && (
             <Paper sx={{ p: 2.5, mt: 2, borderRadius: 3, bgcolor: "background.paper", border: 1, borderColor: "divider" }} elevation={0}>
               <Typography fontWeight={700}>Reviews will appear here.</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -702,7 +922,15 @@ const Profile = ({ token }) => {
                   </Box>
                 ) : (
                   <Box>
-                    <Typography variant="h3" sx={{ fontWeight: 800, lineHeight: 1.05 }}>
+                    <Typography
+                      variant="h3"
+                      sx={{
+                        fontWeight: 800,
+                        lineHeight: 1.05,
+                        fontSize: { xs: "2rem", sm: "3rem" },
+                        overflowWrap: "anywhere",
+                      }}
+                    >
                       {walletOverview?.currency || "KES"} {walletOverview?.balance?.toFixed(2) ?? "0.00"}
                     </Typography>
                     <Typography variant="subtitle1" color="text.secondary" sx={{ mt: 1 }}>
@@ -797,7 +1025,7 @@ const Profile = ({ token }) => {
                 No withdrawal requests yet.
               </Typography>
             ) : (
-              <TableContainer component={Paper} sx={{ mt: 2, borderRadius: 3, boxShadow: 1 }}>
+              <TableContainer component={Paper} sx={{ mt: 2, borderRadius: 3, boxShadow: 1, overflowX: "auto" }}>
                 <Table>
                   <TableHead>
                     <TableRow>
@@ -936,7 +1164,7 @@ const Profile = ({ token }) => {
       )}
       {activeTab === "followers" && (
         <Box mt={3}>
-          <TableContainer component={Paper}>
+          <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
             <Typography variant="h5" sx={{ padding: 2 }}>
               Followers ({user.followers || 0})
             </Typography>
@@ -1022,10 +1250,25 @@ const Profile = ({ token }) => {
       )}
 
       {statusMessage && (
-        <Typography mt={2} color="secondary">
+        <Typography mt={2} color="text.secondary">
           {statusMessage}
         </Typography>
       )}
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={5000}
+        onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+      >
+        <Alert
+          severity={toast.severity}
+          variant="filled"
+          onClose={() => setToast((previous) => ({ ...previous, open: false }))}
+          sx={{ width: "100%", borderRadius: 2, boxShadow: 4 }}
+        >
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

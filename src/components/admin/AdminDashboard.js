@@ -12,6 +12,15 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
+  const statSections = [
+    { title: 'User Statistics', Component: UserStats },
+    { title: 'Ticket Statistics', Component: TicketStats },
+    { title: 'Event Statistics', Component: EventStats },
+    { title: 'Venue Statistics', Component: VenueStats },
+    { title: 'Performance Statistics', Component: PerformanceStats },
+    { title: 'Service Statistics', Component: ServiceStats },
+  ];
+
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
     if (!token) {
@@ -23,7 +32,7 @@ const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <Container maxWidth="lg" sx={{ marginTop: '2rem' }}>
+      <Container maxWidth="xl" sx={{ marginTop: '2rem' }}>
         <Box display="flex" justifyContent="center" alignItems="center" minHeight="60vh">
           <CircularProgress />
         </Box>
@@ -32,70 +41,33 @@ const AdminDashboard = () => {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 2.5, md: 4 } }}>
-      <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, letterSpacing: "-0.02em" }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 } }}>
+      <Typography variant="h4" component="h1" gutterBottom>
         Admin Dashboard
       </Typography>
       <Grid container spacing={{ xs: 2, md: 3 }}>
-        {/* User Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              User Statistics
-            </Typography>
-            <UserStats />
-          </Paper>
-        </Grid>
-
-        {/* Ticket Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              Ticket Statistics
-            </Typography>
-            <TicketStats />
-          </Paper>
-        </Grid>
-
-        {/* Event Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              Event Statistics
-            </Typography>
-            <EventStats />
-          </Paper>
-        </Grid>
-
-        {/* Venue Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              Venue Statistics
-            </Typography>
-            <VenueStats />
-          </Paper>
-        </Grid>
-
-        {/* Performance Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              Performance Statistics
-            </Typography>
-            <PerformanceStats />
-          </Paper>
-        </Grid>
-
-        {/* Service Stats Card */}
-        <Grid item xs={12} md={12} lg={12}>
-          <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: '150px', border: 1, borderColor: 'divider', bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(18,26,45,0.72)' : 'rgba(255,255,255,0.58)', backdropFilter: 'blur(18px)' }}>
-            <Typography variant="h6" gutterBottom>
-              Service Statistics
-            </Typography>
-            <ServiceStats />
-          </Paper>
-        </Grid>
+        {statSections.map(({ title, Component }) => (
+          <Grid item xs={12} key={title}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: { xs: 1.25, sm: 2, md: 2.5 },
+                minHeight: 150,
+                minWidth: 0,
+                border: 1,
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+              }}
+            >
+              <Typography variant="h6" gutterBottom>
+                {title}
+              </Typography>
+              <Box sx={{ minWidth: 0 }}>
+                <Component />
+              </Box>
+            </Paper>
+          </Grid>
+        ))}
       </Grid>
     </Container>
   );

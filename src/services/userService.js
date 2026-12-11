@@ -38,6 +38,33 @@ export const login = async (formData) => {
   }
 };
 
+export const signupWithGoogle = async (idToken) => {
+  try {
+    const response = await axiosInstance.post(`${USERS_API_URL}/google/signup`, {
+      idToken,
+      agreedToTerms: true,
+    });
+    return response.data;
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error signing up with Google:', parsedError);
+    throw parsedError;
+  }
+};
+
+export const loginWithGoogle = async (idToken) => {
+  try {
+    const response = await axiosInstance.post(`${USERS_API_URL}/google/login`, {
+      idToken,
+    });
+    return response.data;
+  } catch (error) {
+    const parsedError = parseApiError(error);
+    console.error('Error logging in with Google:', parsedError);
+    throw parsedError;
+  }
+};
+
 export const fetchUsers = async () => {
   try {
     const response = await axiosInstance.get(USERS_API_URL);

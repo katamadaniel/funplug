@@ -47,6 +47,7 @@ import { VenuesProvider } from './contexts/VenuesContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
 import { ServicesProvider } from './contexts/ServicesContext';
 import { useSearch, SearchProvider } from './contexts/SearchContext';
+import { PlatformSettingsProvider } from './contexts/PlatformSettingsContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminLayout from './components/admin/AdminLayout';
 import Admins from './components/admin/Admins';
@@ -77,6 +78,9 @@ Modal.setAppElement('#root');
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
+  const [profileComplete, setProfileComplete] = useState(
+    () => !localStorage.getItem('token')
+  );
   const [isAdminAuthenticated, setAdminAuthenticated] = useState(!!localStorage.getItem('adminToken'));
   const [user, setUser] = useState(null);
   const [admin, setAdmin] = useState(null);
@@ -108,6 +112,7 @@ function App() {
         try {
           const profile = await fetchProfile(token);
           setUser(profile);
+          setProfileComplete(Boolean(profile.profileComplete));
           localStorage.setItem('userId', profile._id);
         } catch (error) {
           console.error('Error fetching user profile:', error);
@@ -153,6 +158,7 @@ function App() {
     try {
       await logoutUser();
       setIsAuthenticated(false);
+      setProfileComplete(false);
       setUser(null);
       localStorage.removeItem('token');
       localStorage.removeItem('userId');
@@ -185,6 +191,7 @@ function App() {
                     <ServicesProvider>
                       <SearchProvider>
                         <Router>
+                          <PlatformSettingsProvider>
                           <ScrollToTop />
                           {isAdminAuthenticated ? (
                             <div className="admin-portal">
@@ -204,7 +211,7 @@ function App() {
                                   <Route path="emails" element={<AdminEmails />} />
                                   <Route path="payments" element={<AdminPayments />} />
                                   <Route path="withdrawals" element={<AdminWithdrawals />} />
-                                  <Route path="settings" element={<AdminSettings />} />
+                                  <Route path="settings" element={<AdminSettings initialAdmin={admin} onAdminUpdated={setAdmin} />} />
                                   <Route path="policies" element={<PolicyManagement />} />
                                   <Route path="policies/versions" element={<PolicyVersionControl />} />
                                   <Route path="policies/schedule" element={<PolicyUpdateSchedule />} />
@@ -224,8 +231,8 @@ function App() {
                                   <Route path="/verify-email/:token" element={<VerifyEmail />} />
                                   <Route path="/verify-email-update/:userId/:token" element={<EmailUpdateVerification />} />
                                   <Route path="/unsubscribe/:token" element={<UnsubscribePage />} />
-                                  <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated} setUser={setUser} />} />
-                                  <Route path="/signup" element={<Signup />} />
+                                  <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated} setUser={setUser} setProfileComplete={setProfileComplete} />} />
+                                  <Route path="/signup" element={<Signup setIsAuthenticated={setIsAuthenticated} setUser={setUser} setProfileComplete={setProfileComplete} />} />
                                   <Route path="/" element={<Home />} />
                                   <Route path="/plan-event" element={<EventPlanner />} />
                                   <Route path="/about" element={<About />} />
@@ -241,22 +248,23 @@ function App() {
                                   <Route path="/category/:slug/:category" element={<CategoryRouter />} />
 
                                   {/* Protected routes */}
-                                  <Route path="/profile/*" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Profile token={token} /> </PrivateRoute> } />
-                                  <Route path="/events" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Events /> </PrivateRoute> } />
-                                  <Route path="/venues" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Venues /> </PrivateRoute> } />
-                                  <Route path="/performance" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Performance /> </PrivateRoute> } />
-                                  <Route path="/services" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Services /> </PrivateRoute> } />
-                                  <Route path="/notifications" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <Notifications /> </PrivateRoute> } />
-                                  <Route path="/change-password" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <ChangePassword /> </PrivateRoute> } />
-                                  <Route path="/delete-account" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <DeleteAccount /> </PrivateRoute> } />
-                                  <Route path="/report-problem" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <ReportProblem /> </PrivateRoute> } />
-                                  <Route path="/contact-support" element={ <PrivateRoute isAuthenticated={isAuthenticated}> <ContactSupport /> </PrivateRoute> } />
+                                  <Route path="/profile/*" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete} allowIncompleteProfile> <Profile token={token} setProfileComplete={setProfileComplete} /> </PrivateRoute> } />
+                                  <Route path="/events" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Events /> </PrivateRoute> } />
+                                  <Route path="/venues" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Venues /> </PrivateRoute> } />
+                                  <Route path="/performance" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Performance /> </PrivateRoute> } />
+                                  <Route path="/services" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Services /> </PrivateRoute> } />
+                                  <Route path="/notifications" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Notifications /> </PrivateRoute> } />
+                                  <Route path="/change-password" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ChangePassword /> </PrivateRoute> } />
+                                  <Route path="/delete-account" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <DeleteAccount /> </PrivateRoute> } />
+                                  <Route path="/report-problem" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ReportProblem /> </PrivateRoute> } />
+                                  <Route path="/contact-support" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ContactSupport /> </PrivateRoute> } />
                                   <Route path="*" element={<Navigate to="/" />} />
                                 </Routes>
                               </div>
                               <Footer />
                             </div>
                           )}
+                          </PlatformSettingsProvider>
                         </Router>
                       </SearchProvider>
                     </ServicesProvider>

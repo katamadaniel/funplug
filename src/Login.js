@@ -1,8 +1,14 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { login, fetchProfile, resendVerification } from "./services/userService";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import {
+  login,
+  loginWithGoogle,
+  fetchProfile,
+  resendVerification,
+} from "./services/userService";
 import { parseApiError } from "./utils/errorHandler";
 import usePageMeta from "./hooks/usePageMeta";
+import GoogleAuthButton from "./components/auth/GoogleAuthButton";
 import {
   Container,
   Typography,
@@ -11,12 +17,17 @@ import {
   IconButton,
   InputAdornment,
   Box,
+  Paper,
+  Divider,
+  Link as MuiLink,
   Snackbar,
   Alert,
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 
-const Login = ({ setIsAuthenticated, setUser }) => {
+const googleAuthEnabled = Boolean(process.env.REACT_APP_GOOGLE_CLIENT_ID);
+
+const Login = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -75,9 +86,11 @@ const Login = ({ setIsAuthenticated, setUser }) => {
 
     setErrors({});
     setLoading(true);
+    let sessionToken;
 
     try {
       const { token } = await login(formData);
+      sessionToken = token;
       localStorage.setItem("token", token);
 
       const profile = await fetchProfile();
@@ -113,10 +126,20 @@ const Login = ({ setIsAuthenticated, setUser }) => {
 
       setUser(profile);
       setIsAuthenticated(true);
-      showToast("Login successful!", "success");
+      setProfileComplete?.(Boolean(profile.profileComplete));
+      showToast(
+        profile.profileComplete
+          ? "Login successful!"
+          : "Welcome! Complete your profile details to continue.",
+        profile.profileComplete ? "success" : "info"
+      );
 
       setTimeout(() => navigate("/profile"), 800);
     } catch (err) {
+      if (sessionToken && localStorage.getItem("token") === sessionToken) {
+        localStorage.removeItem("token");
+      }
+      setIsAuthenticated(false);
       console.error("Login error:", err);
       const parsedError = parseApiError(err);
 
@@ -133,13 +156,84 @@ const Login = ({ setIsAuthenticated, setUser }) => {
     }
   };
 
-  return (
-    <Container maxWidth="xs" sx={{ mt: 4 }}>
-      <Typography variant="h4" align="center" gutterBottom>
-        Login
-      </Typography>
+  const handleGoogleCredential = async (credential) => {
+    if (!credential) {
+      showToast("Google sign-in was not completed. Please try again.", "error");
+      return;
+    }
 
-      <Box component="form" onSubmit={handleSubmit}>
+    setLoading(true);
+    let sessionToken;
+    try {
+      const { token } = await loginWithGoogle(credential);
+      sessionToken = token;
+      localStorage.setItem("token", token);
+      const profile = await fetchProfile();
+
+      if (profile.isBanned) {
+        localStorage.removeItem("token");
+        setIsAuthenticated(false);
+        showToast("Your account has been banned. Please contact support.", "error");
+        return;
+      }
+
+      setUser(profile);
+      setIsAuthenticated(true);
+      setProfileComplete?.(Boolean(profile.profileComplete));
+      showToast(
+        profile.profileComplete
+          ? "Signed in with Google successfully."
+          : "Welcome! Complete your profile details to continue.",
+        profile.profileComplete ? "success" : "info"
+      );
+      setTimeout(() => navigate("/profile"), 800);
+    } catch (err) {
+      if (sessionToken && localStorage.getItem("token") === sessionToken) {
+        localStorage.removeItem("token");
+      }
+      setIsAuthenticated(false);
+      console.error("Google login error:", err);
+      showToast(parseApiError(err).message, "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Container maxWidth="sm" sx={{ py: { xs: 3, sm: 6 } }}>
+      <Paper
+        elevation={0}
+        sx={{
+          maxWidth: 460,
+          mx: "auto",
+          p: { xs: 2.5, sm: 4 },
+          borderRadius: 4,
+          bgcolor: "background.paper",
+          border: 1,
+          borderColor: "divider",
+          boxShadow: (theme) => theme.palette.mode === "dark"
+            ? "0 18px 50px rgba(0,0,0,.24)"
+            : "0 18px 50px rgba(24,32,51,.08)",
+        }}
+      >
+        <Typography variant="h4" align="center" fontWeight={800} gutterBottom>
+          Welcome back
+        </Typography>
+        <Typography align="center" color="text.secondary" sx={{ mb: 2.5 }}>
+          Sign in to manage your FunPlug account.
+        </Typography>
+
+        {googleAuthEnabled && (
+          <>
+            <GoogleAuthButton
+              onCredential={handleGoogleCredential}
+              disabled={loading}
+            />
+            <Divider sx={{ my: 2.5, color: "text.secondary" }}>or use email</Divider>
+          </>
+        )}
+
+        <Box component="form" onSubmit={handleSubmit}>
         <TextField
           label="Email"
           fullWidth
@@ -176,20 +270,26 @@ const Login = ({ setIsAuthenticated, setUser }) => {
           type="submit"
           variant="contained"
           fullWidth
-          sx={{ mt: 2 }}
+          sx={{ mt: 2, minHeight: 48, fontSize: "1rem" }}
           disabled={loading}
         >
           {loading ? "Logging in..." : "Login"}
         </Button>
-      </Box>
+        </Box>
 
-      <Typography align="center" sx={{ mt: 2 }}>
-        Don't have an account? <a href="/signup">Signup</a>
-      </Typography>
+        <Typography align="center" sx={{ mt: 2.5 }}>
+          Don&apos;t have an account?{" "}
+          <MuiLink component={RouterLink} to="/signup" underline="hover" fontWeight={600}>
+            Create one
+          </MuiLink>
+        </Typography>
 
-      <Typography align="center" sx={{ mt: 1 }}>
-        <a href="/reset">Forgot Password?</a>
-      </Typography>
+        <Typography align="center" sx={{ mt: 1 }}>
+          <MuiLink component={RouterLink} to="/reset" underline="hover" fontWeight={600}>
+            Forgot password?
+          </MuiLink>
+        </Typography>
+      </Paper>
 
       <Snackbar
         open={toast.open}
@@ -201,7 +301,7 @@ const Login = ({ setIsAuthenticated, setUser }) => {
           onClose={handleCloseToast}
           severity={toast.severity}
           variant="filled"
-          sx={{ width: "100%" }}
+          sx={{ width: "100%", borderRadius: 2, boxShadow: 4 }}
         >
           {toast.message}
         </Alert>

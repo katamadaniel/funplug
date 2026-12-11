@@ -105,11 +105,7 @@ export const uploadAvatar = async (file) => {
   const formData = new FormData();
   formData.append('avatar', file);
 
-  const response = await axiosInstance.post(`${PROFILE_API_URL}/avatar`, formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  const response = await axiosInstance.post(`${PROFILE_API_URL}/avatar`, formData);
 
   return response.data;
 };
@@ -117,6 +113,16 @@ export const uploadAvatar = async (file) => {
 export const removeAvatar = async () => {
   const response = await axiosInstance.delete(`${PROFILE_API_URL}/avatar`);
   return response.data;
+};
+
+export const fetchPublicPlatformSettings = async () => {
+  const response = await axiosInstance.get(`${API_URL}/api/platform-settings`);
+  return response.data;
+};
+
+export const updatePlatformSettings = async (settings) => {
+  const response = await axiosInstance.put(`${ADMIN_API_URL}/platform-settings`, settings);
+  return response.data.settings;
 };
 
   //Reviews moderation

@@ -3,3 +3,20 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+
+window.matchMedia = (query) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
+window.scrollTo = () => {};
+
+if (!document.getElementById('root')) {
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.appendChild(root);
+}
