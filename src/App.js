@@ -255,7 +255,7 @@ function App() {
                                   <Route path="/services" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Services /> </PrivateRoute> } />
                                   <Route path="/notifications" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <Notifications /> </PrivateRoute> } />
                                   <Route path="/change-password" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ChangePassword /> </PrivateRoute> } />
-                                  <Route path="/delete-account" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <DeleteAccount /> </PrivateRoute> } />
+                                  <Route path="/delete-account" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete} allowIncompleteProfile> <DeleteAccount user={user} /> </PrivateRoute> } />
                                   <Route path="/report-problem" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ReportProblem /> </PrivateRoute> } />
                                   <Route path="/contact-support" element={ <PrivateRoute isAuthenticated={isAuthenticated} profileComplete={profileComplete}> <ContactSupport /> </PrivateRoute> } />
                                   <Route path="*" element={<Navigate to="/" />} />

@@ -145,10 +145,10 @@ export const changePassword = async ({ currentPassword, newPassword }) => {
   }
 };
 
-export const deleteUser = async (password) => {
+export const deleteUser = async ({ password, idToken }) => {
   try {
     await axiosInstance.delete(`${USERS_API_URL}/profile`, {
-      data: { password },
+      data: { password, idToken },
     });
   } catch (error) {
     const parsedError = parseApiError(error);

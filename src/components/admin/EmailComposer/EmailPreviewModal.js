@@ -85,7 +85,7 @@ const EmailPreviewModal = ({
           {/* Email Metadata */}
           <Box>
             <Typography variant="body2">
-              <strong>From:</strong> support@funplug.net
+              <strong>From channel:</strong> {channel}
             </Typography>
 
             <Typography variant="body2">

@@ -7,6 +7,7 @@ import {
   fetchCardBookings,
 } from "./services/performanceService";
 import UploadProgressModal from "./components/UploadProgressModal";
+import LocationSelector from "./components/LocationSelector";
 import { exportBookingsToCSV } from "./components/admin/adminHelpers";
 
 import {
@@ -714,24 +715,15 @@ const Performance = ({ token }) => {
               required
             />
 
-            <TextField
-              fullWidth
-              label="Country"
-              name="country"
-              value={formData.country}
-              onChange={handleChange}
-              margin="normal"
-              required
-            />
-
-            <TextField
-              fullWidth
-              label="City/Town"
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              margin="normal"
-              required
+            <LocationSelector
+              country={formData.country}
+              city={formData.city}
+              onChange={(name, value) =>
+                setFormData((previous) => ({
+                  ...previous,
+                  [name]: value,
+                }))
+              }
             />
 
             <Box mt={2}>

@@ -19,6 +19,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useForm, Controller } from "react-hook-form";
 import EventAgreementDialog from "./EventAgreementDialog";
+import LocationSelector from "./components/LocationSelector";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -422,23 +423,22 @@ return (
               />
             </Grid>
 
-            {/* City */}
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="City"
-                {...register("city", { required:  "City is required" })}
+            <Grid item xs={12}>
+              <LocationSelector
+                layout="grid"
+                country={countryValue}
+                city={cityValue}
+                countryError={!!errors.country}
+                cityError={!!errors.city}
+                countryHelperText={errors.country?.message}
+                cityHelperText={errors.city?.message}
+                onChange={(name, value) =>
+                  setValue(name, value, { shouldValidate: true })
+                }
               />
             </Grid>
-
-            {/* Country */}
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Country"
-                {...register("country", { required:  "Country is required" })}
-              />
-            </Grid>
+            <input type="hidden" {...register("city", { required: "City is required" })} />
+            <input type="hidden" {...register("country", { required: "Country is required" })} />
             <input type="hidden" {...register("lat")} />
             <input type="hidden" {...register("lng")} />
 

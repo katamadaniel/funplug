@@ -28,7 +28,11 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import ReplayIcon from "@mui/icons-material/Replay";
 import ReplyIcon from "@mui/icons-material/Reply";
+import io from "socket.io-client";
 import { fetchEmailLogs, resendEmail, respondToEmail } from "../../../services/adminService";
+
+const API_URL = process.env.REACT_APP_API_URL;
+const emailSocket = io(API_URL, { autoConnect: false });
 
 const statusColor = (status) => {
   switch (status) {
@@ -113,6 +117,21 @@ const EmailInbox = ({ onRefresh }) => {
 
   useEffect(() => {
     loadEmails();
+  }, [loadEmails]);
+
+  useEffect(() => {
+    if (!API_URL) return undefined;
+
+    emailSocket.connect();
+    const handleInboundEmail = () => {
+      loadEmails();
+    };
+    emailSocket.on("email:inbound", handleInboundEmail);
+
+    return () => {
+      emailSocket.off("email:inbound", handleInboundEmail);
+      emailSocket.disconnect();
+    };
   }, [loadEmails]);
 
   const handleRefresh = () => {
@@ -254,6 +273,9 @@ const EmailInbox = ({ onRefresh }) => {
               <MenuItem value="">All Channels</MenuItem>
               <MenuItem value="noreply">noreply</MenuItem>
               <MenuItem value="support">support</MenuItem>
+              <MenuItem value="privacy">privacy</MenuItem>
+              <MenuItem value="legal">legal</MenuItem>
+              <MenuItem value="admin">admin</MenuItem>
             </Select>
 
             <Select
@@ -518,7 +540,18 @@ const EmailInbox = ({ onRefresh }) => {
                       maxHeight: 400,
                     }}
                   >
-                    <div dangerouslySetInnerHTML={{ __html: selectedEmail.html }} />
+                    <iframe
+                      title="Email HTML content"
+                      sandbox=""
+                      srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; font-src data:">${selectedEmail.html}`}
+                      referrerPolicy="no-referrer"
+                      style={{
+                        width: "100%",
+                        minHeight: 320,
+                        border: 0,
+                        background: "#fff",
+                      }}
+                    />
                   </Paper>
                 </>
               )}

@@ -15,6 +15,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import LocationSelector from "./components/LocationSelector";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -153,6 +154,13 @@ const VenueFormModal = ({ open, handleClose, onSubmit, initialVenue }) => {
     setVenue({ ...venue, [e.target.name]: e.target.value });
   };
 
+  const handleLocationChange = (name, value) => {
+    setVenue((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
   /* -----------------------------
       IMAGES
   ------------------------------ */
@@ -249,19 +257,10 @@ const VenueFormModal = ({ open, handleClose, onSubmit, initialVenue }) => {
           onChange={handleChange}
           required
         />
-        <TextField
-          name="country"
-          label="Country"
-          value={venue.country}
-          onChange={handleChange}
-          required
-        />
-        <TextField
-          name="city"
-          label="City"
-          value={venue.city}
-          onChange={handleChange}
-          required
+        <LocationSelector
+          country={venue.country}
+          city={venue.city}
+          onChange={handleLocationChange}
         />
 
         {venue.lat && venue.lng && (

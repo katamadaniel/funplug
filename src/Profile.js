@@ -31,6 +31,12 @@ import {
   Tooltip,
   ResponsiveContainer
 } from "recharts";
+import LocationSelector from "./components/LocationSelector";
+import PhoneNumberInput from "./components/PhoneNumberInput";
+import {
+  isValidPhoneNumber,
+  normalizePhoneNumber,
+} from "./utils/phoneUtils";
 
 const API_URL = process.env.REACT_APP_API_URL;
 const Profile = ({ token, setProfileComplete }) => {
@@ -289,6 +295,15 @@ const Profile = ({ token, setProfileComplete }) => {
     setProfileErrors((previous) => ({ ...previous, [name]: "" }));
   };
 
+  const handleLocationChange = (name, value) => {
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+      ...(name === "country" ? { phone: "" } : {}),
+    }));
+    setProfileErrors((previous) => ({ ...previous, [name]: "" }));
+  };
+
   const showToast = (message, severity = "info") => {
     setToast({ open: true, message, severity });
   };
@@ -338,7 +353,14 @@ const Profile = ({ token, setProfileComplete }) => {
       nextErrors.username = "Enter a username with at least 3 characters.";
     }
     if (!formData.email.trim()) nextErrors.email = "Email is required.";
-    if (!formData.phone.trim()) nextErrors.phone = "Phone number is required.";
+    if (!formData.phone.trim()) {
+      nextErrors.phone = "Phone number is required.";
+    } else if (!isValidPhoneNumber(formData.phone, formData.country)) {
+      nextErrors.phone = "Enter a valid phone number for the selected country.";
+    }
+    if (formData.phone.trim() && !formData.country) {
+      nextErrors.country = "Choose a country for your phone number.";
+    }
     if (!formData.gender) nextErrors.gender = "Choose a gender.";
     if (!formData.category) nextErrors.category = "Choose a category.";
     if (Object.keys(nextErrors).length) {
@@ -355,7 +377,10 @@ const Profile = ({ token, setProfileComplete }) => {
 
     payload.append("username", formData.username);
     payload.append("email", formData.email);
-    payload.append("phone", formData.phone);
+    payload.append(
+      "phone",
+      normalizePhoneNumber(formData.phone, formData.country)
+    );
     payload.append("gender", formData.gender);
     payload.append("category", formData.category);
     payload.append("biography", formData.biography);
@@ -691,14 +716,23 @@ const Profile = ({ token, setProfileComplete }) => {
                     />
                   </Grid>
                   <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Phone number"
-                      name="phone"
+                    <PhoneNumberInput
+                      country={formData.country}
                       value={formData.phone}
-                      onChange={handleChange}
+                      onChange={(value) =>
+                        {
+                          setFormData((previous) => ({
+                            ...previous,
+                            phone: value,
+                          }));
+                          setProfileErrors((previous) => ({
+                            ...previous,
+                            phone: "",
+                          }));
+                        }
+                      }
                       error={!!profileErrors.phone}
                       helperText={profileErrors.phone}
-                      fullWidth
                       required
                     />
                   </Grid>
@@ -761,23 +795,16 @@ const Profile = ({ token, setProfileComplete }) => {
                     />
                   </Grid>
 
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="City"
-                      name="city"
-                      value={formData.city}
-                      onChange={handleChange}
-                      fullWidth
-                    />
-                  </Grid>
-
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      label="Country"
-                      name="country"
-                      value={formData.country}
-                      onChange={handleChange}
-                      fullWidth
+                  <Grid item xs={12}>
+                    <LocationSelector
+                      layout="grid"
+                      country={formData.country}
+                      city={formData.city}
+                      required={false}
+                      countryRequired={Boolean(formData.phone)}
+                      countryError={!!profileErrors.country}
+                      countryHelperText={profileErrors.country}
+                      onChange={handleLocationChange}
                     />
                   </Grid>
 

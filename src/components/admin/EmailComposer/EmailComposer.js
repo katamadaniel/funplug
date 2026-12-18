@@ -10,6 +10,7 @@ const EmailComposer = ({ onSuccess }) => {
   const [recipients, setRecipients] = useState([]);
   const [formData, setFormData] = useState({
     templateId: "",
+    channel: "support",
     subject: "",
     htmlBody: "",
     textBody: "",
@@ -57,7 +58,7 @@ const EmailComposer = ({ onSuccess }) => {
         subject: formData.subject,
         htmlBody: formData.htmlBody,
         textBody: formData.textBody,
-        channel: "support",
+        channel: formData.channel,
         templateId: formData.templateId || null,
         compositionMethod: formData.compositionMethod,
         variables: formData.variables,
@@ -71,6 +72,7 @@ const EmailComposer = ({ onSuccess }) => {
       setRecipients([]);
       setFormData({
         templateId: "",
+        channel: "support",
         subject: "",
         htmlBody: "",
         textBody: "",
@@ -173,7 +175,7 @@ const EmailComposer = ({ onSuccess }) => {
         formData={formData}
         recipients={recipients}
         loading={loading}
-        channel="support"
+        channel={formData.channel}
       />
     </Box>
   );

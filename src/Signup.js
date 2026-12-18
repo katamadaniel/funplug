@@ -4,6 +4,12 @@ import { signup, signupWithGoogle, fetchProfile } from './services/userService';
 import { parseApiError } from './utils/errorHandler';
 import usePageMeta from './hooks/usePageMeta';
 import GoogleAuthButton from './components/auth/GoogleAuthButton';
+import LocationSelector from './components/LocationSelector';
+import PhoneNumberInput from './components/PhoneNumberInput';
+import {
+  isValidPhoneNumber,
+  normalizePhoneNumber,
+} from './utils/phoneUtils';
 import { Container, TextField, Button, Select, MenuItem, InputLabel, FormControl, Typography, IconButton,
   InputAdornment, Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogActions, Snackbar, Alert,
   Paper, Divider, Box, Link as MuiLink } from '@mui/material';
@@ -14,13 +20,15 @@ const category = [
   'Creative Artist', 'Event Host', 'Event Planner', 'Vendor Services'
 ];
 
-const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
+const googleAuthEnabled = Boolean(process.env.REACT_APP_GOOGLE_CLIENT_ID);
 
 const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
   const [formData, setFormData] = useState({
     username: '',
     email: '',
     phone: '',
+    country: '',
+    city: '',
     gender: '',
     category: '',
     password: '',
@@ -87,7 +95,14 @@ const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
     }
     
     // Phone validation
-    if (!formData.phone) newErrors.phone = 'Phone number is required';
+    if (!formData.phone) {
+      newErrors.phone = 'Phone number is required';
+    } else if (!isValidPhoneNumber(formData.phone, formData.country)) {
+      newErrors.phone = 'Enter a valid phone number for the selected country';
+    }
+
+    if (!formData.country) newErrors.country = 'Country is required';
+    if (!formData.city) newErrors.city = 'City is required';
     
     // Gender validation
     if (!formData.gender) newErrors.gender = 'Gender is required';
@@ -130,7 +145,10 @@ const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
     setLoading(true);
     
     try {
-      await signup(formData);
+      await signup({
+        ...formData,
+        phone: normalizePhoneNumber(formData.phone, formData.country),
+      });
       showToast('Account created successfully! Redirecting to login...', 'success');
       setTimeout(() => navigate('/login'), 1500);
     } catch (error) {
@@ -230,13 +248,43 @@ const Signup = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
           error={!!errors.email}
           helperText={errors.email}
         />
-        <TextField
-          fullWidth
-          margin="normal"
-          label="Phone Number"
-          name="phone"
+        <LocationSelector
+          layout="grid"
+          country={formData.country}
+          city={formData.city}
+          countryError={!!errors.country}
+          cityError={!!errors.city}
+          countryHelperText={errors.country}
+          cityHelperText={errors.city}
+          sx={{ mt: 2 }}
+          onChange={(name, value) =>
+            {
+              setFormData((previous) => ({
+                ...previous,
+                [name]: value,
+                ...(name === "country" ? { phone: "" } : {}),
+              }));
+              setErrors((previous) => ({
+                ...previous,
+                [name]: "",
+                ...(name === "country" ? { phone: "" } : {}),
+              }));
+            }
+          }
+        />
+        <PhoneNumberInput
+          country={formData.country}
           value={formData.phone}
-          onChange={handleChange}
+          margin="normal"
+          onChange={(value) =>
+            {
+              setFormData((previous) => ({
+                ...previous,
+                phone: value,
+              }));
+              setErrors((previous) => ({ ...previous, phone: "" }));
+            }
+          }
           error={!!errors.phone}
           helperText={errors.phone}
         />

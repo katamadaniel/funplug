@@ -48,6 +48,7 @@ const EmailComposerForm = ({
 
     if (template) {
       onFormChange({
+        ...formData,
         templateId,
         subject: template.subject,
         htmlBody: template.htmlBody,
@@ -57,6 +58,7 @@ const EmailComposerForm = ({
       });
     } else {
       onFormChange({
+        ...formData,
         templateId: "",
         subject: formData.subject,
         htmlBody: formData.htmlBody,
@@ -139,6 +141,24 @@ const EmailComposerForm = ({
           </Box>
         )}
       </Paper>
+
+      <Box>
+        <Typography variant="subtitle2" gutterBottom>
+          Sending Channel
+        </Typography>
+        <Select
+          fullWidth
+          value={formData.channel || "support"}
+          onChange={(e) => onFormChange({ ...formData, channel: e.target.value })}
+          disabled={disabled}
+        >
+          <MenuItem value="support">Support</MenuItem>
+          <MenuItem value="privacy">Privacy</MenuItem>
+          <MenuItem value="legal">Legal</MenuItem>
+          <MenuItem value="admin">Admin</MenuItem>
+          <MenuItem value="noreply">No-reply (outbound only)</MenuItem>
+        </Select>
+      </Box>
 
       {/* Subject */}
       <TextField

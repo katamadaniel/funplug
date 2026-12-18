@@ -12,8 +12,9 @@ import {
   TextField
 } from '@mui/material';
 import { deleteUser } from './services/userService';
+import GoogleAuthButton from './components/auth/GoogleAuthButton';
 
-const DeleteAccount = () => {
+const DeleteAccount = ({ user }) => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [open, setOpen] = useState(false);
@@ -30,7 +31,9 @@ const DeleteAccount = () => {
     setError('');
   };
 
-  const handleDeleteAccount = async () => {
+  const isGoogleAccount = user?.authProvider === 'google';
+
+  const handleDeleteAccount = async (credential) => {
     try {
       const token = localStorage.getItem('token');
       if (!token) {
@@ -38,7 +41,10 @@ const DeleteAccount = () => {
         return;
       }
 
-      await deleteUser(password, token);
+      await deleteUser({
+        password: isGoogleAccount ? undefined : password,
+        idToken: isGoogleAccount ? credential : undefined,
+      });
 
       localStorage.removeItem('token');
       setSuccess('Account deleted successfully!');
@@ -50,7 +56,7 @@ const DeleteAccount = () => {
         navigate('/login');
       }, 4000);
     } catch (error) {
-      setError('Error deleting account. Please ensure your password is correct.');
+      setError(error?.message || 'Error deleting account. Please verify your identity and try again.');
       setSuccess('');
     }
   };
@@ -81,34 +87,50 @@ const DeleteAccount = () => {
         <DialogTitle>Confirm Account Deletion</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Please enter your password to confirm account deletion.
+            {isGoogleAccount
+              ? 'Verify your Google account to confirm deletion.'
+              : 'Please enter your password to confirm account deletion.'}
           </DialogContentText>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="Password"
-            type="password"
-            fullWidth
-            variant="outlined"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            error={!!error}
-            helperText={error}
-          />
+          {isGoogleAccount ? (
+            <GoogleAuthButton
+              onCredential={(credential) => {
+                if (!credential) {
+                  setError('Google verification failed. Please try again.');
+                  return;
+                }
+                handleDeleteAccount(credential);
+              }}
+            />
+          ) : (
+            <TextField
+              autoFocus
+              margin="dense"
+              label="Password"
+              type="password"
+              fullWidth
+              variant="outlined"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              error={!!error}
+              helperText={error}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog} color="primary">
             Cancel
           </Button>
-          <Button
-            onClick={handleDeleteAccount}
-            color="secondary"
-            variant="contained"
-            disabled={!password}
-          >
-            Confirm Delete
-          </Button>
+          {!isGoogleAccount && (
+            <Button
+              onClick={() => handleDeleteAccount()}
+              color="secondary"
+              variant="contained"
+              disabled={!password}
+            >
+              Confirm Delete
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </Container>

@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, {
+  Suspense,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import { useNavigate } from "react-router-dom";
-
-import UserProfileCarousel from "./UserProfileCarousel";
-import ListingDetailsModal from "./ListingDetailsModal";
-import TicketPurchase from "./TicketPurchase";
-import VenueBookingFormModal from "./VenueBookingFormModal";
-import PerformanceBookingFormModal from "./PerformanceBookingFormModal";
-import ServiceBookingFormModal from "./ServiceBookingFormModal";
 
 import {
   useUserLocation,
@@ -44,24 +44,98 @@ import {
   Skeleton,
 } from "@mui/material";
 
+const UserProfileCarousel = React.lazy(() => import("./UserProfileCarousel"));
+const ListingDetailsModal = React.lazy(() => import("./ListingDetailsModal"));
+const TicketPurchase = React.lazy(() => import("./TicketPurchase"));
+const VenueBookingFormModal = React.lazy(() => import("./VenueBookingFormModal"));
+const PerformanceBookingFormModal = React.lazy(() => import("./PerformanceBookingFormModal"));
+const ServiceBookingFormModal = React.lazy(() => import("./ServiceBookingFormModal"));
+
 const EVENTS_PER_PAGE = 4;
 const VENUES_PER_PAGE = 4;
 const PERFORMANCES_PER_PAGE = 4;
 const SERVICES_PER_PAGE = 4;
 
-function HomeSkeleton() {
+function ListingSectionSkeleton() {
   return (
-    <Box aria-busy="true" sx={{ minHeight: "100vh", bgcolor: "background.default", py: { xs: 2, md: 3 } }}>
-      <Box maxWidth="1280px" mx="auto" px={{ xs: 1.25, sm: 2, md: 3 }}>
-        <Skeleton variant="rounded" height={330} sx={{ borderRadius: { xs: 3, md: 4 } }} />
-        <Skeleton variant="rounded" height={150} sx={{ mt: 3, borderRadius: 3 }} />
-        <Skeleton variant="rounded" height={180} sx={{ mt: 3, borderRadius: 3 }} />
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 4 }}>
+    <Grid container spacing={2} aria-busy="true" aria-label="Loading listings">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <Grid item xs={12} sm={6} md={3} key={index}>
+          <Skeleton variant="rounded" height={310} sx={{ borderRadius: 3 }} />
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
+
+function SectionError({ message, onRetry }) {
+  return (
+    <Stack direction="row" spacing={1.5} alignItems="center">
+      <Typography color="error">{message}</Typography>
+      <Button size="small" onClick={onRetry}>
+        Retry
+      </Button>
+    </Stack>
+  );
+}
+
+function DeferredUserProfileCarousel() {
+  const containerRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    if (!("IntersectionObserver" in window)) {
+      setVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setVisible(true);
+        observer.disconnect();
+      },
+      { rootMargin: "400px 0px" }
+    );
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Box ref={containerRef} sx={{ minHeight: 220 }}>
+      {visible ? (
+        <Suspense
+          fallback={
+            <Stack direction="row" spacing={2}>
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton
+                  key={index}
+                  variant="rounded"
+                  height={190}
+                  sx={{ flex: 1, borderRadius: 3 }}
+                />
+              ))}
+            </Stack>
+          }
+        >
+          <UserProfileCarousel />
+        </Suspense>
+      ) : (
+        <Stack direction="row" spacing={2}>
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} variant="rounded" height={280} sx={{ flex: 1, minWidth: 0, borderRadius: 3 }} />
+            <Skeleton
+              key={index}
+              variant="rounded"
+              height={190}
+              sx={{ flex: 1, borderRadius: 3 }}
+            />
           ))}
         </Stack>
-      </Box>
+      )}
     </Box>
   );
 }
@@ -105,8 +179,14 @@ const Home = () => {
   const [performances, setPerformances] = useState([]);
   const [services, setServices] = useState([]);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [sectionState, setSectionState] = useState({
+    events: { loading: true, loaded: false, error: "" },
+    venues: { loading: false, loaded: false, error: "" },
+    performances: { loading: false, loaded: false, error: "" },
+    services: { loading: false, loaded: false, error: "" },
+  });
+  const loadedSectionsRef = useRef(new Set());
+  const inFlightSectionsRef = useRef(new Set());
 
   // Filters and pagination state
   const [searchText, setSearchText] = useState("");
@@ -183,46 +263,102 @@ const Home = () => {
     setUserLocation,
   ]);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadSection = useCallback(
+    async (type, force = false) => {
+      if (
+        !force &&
+        (loadedSectionsRef.current.has(type) ||
+          inFlightSectionsRef.current.has(type))
+      ) {
+        return;
+      }
 
-    const params = buildLocationParams();
+      inFlightSectionsRef.current.add(type);
+      setSectionState((previous) => ({
+        ...previous,
+        [type]: { ...previous[type], loading: true, error: "" },
+      }));
 
-    try {
-      const [
-        eventsRes,
-        venuesRes,
-        performancesRes,
-        servicesRes,
-      ] = await Promise.all([
-        fetchRecommendations("events", { ...params, limit: 50 }),
-        fetchRecommendations("venues", { ...params, limit: 50 }),
-        fetchRecommendations("performances", { ...params, limit: 50 }),
-        fetchRecommendations("services", { ...params, limit: 50 }),
-      ]);
+      try {
+        const response = await fetchRecommendations(type, {
+          ...buildLocationParams(),
+          limit: 12,
+        });
+        const data = response?.data || [];
 
-      // Events: keep only future events
-      const safeEvents = (eventsRes?.data || []).filter((e) => {
-        if (!e?.date) return true;
-        return new Date(e.date) >= new Date();
-      });
+        if (type === "events") {
+          setEvents(
+            data.filter((event) => {
+              if (!event?.date) return true;
+              return new Date(event.date) >= new Date();
+            })
+          );
+        } else if (type === "venues") {
+          setVenues(data);
+        } else if (type === "performances") {
+          setPerformances(data);
+        } else if (type === "services") {
+          setServices(data);
+        }
 
-      setEvents(safeEvents);
-      setVenues(venuesRes?.data || []);
-      setPerformances(performancesRes?.data || []);
-      setServices(servicesRes?.data || []);
-    } catch (err) {
-      console.error("[Loading error]", err);
-      setError("Failed to load data");
-    } finally {
-      setLoading(false);
-    }
-  }, [buildLocationParams]);
+        loadedSectionsRef.current.add(type);
+        setSectionState((previous) => ({
+          ...previous,
+          [type]: { loading: false, loaded: true, error: "" },
+        }));
+      } catch (err) {
+        console.error(`[${type} loading error]`, err);
+        setSectionState((previous) => ({
+          ...previous,
+          [type]: {
+            loading: false,
+            loaded: false,
+            error: `Failed to load ${type}`,
+          },
+        }));
+      } finally {
+        inFlightSectionsRef.current.delete(type);
+      }
+    },
+    [buildLocationParams]
+  );
 
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    loadSection("events");
+  }, [loadSection]);
+
+  useEffect(() => {
+    const sectionRefs = [
+      ["venues", venuesRef],
+      ["performances", performancesRef],
+      ["services", servicesRef],
+    ];
+
+    if (!("IntersectionObserver" in window)) {
+      sectionRefs.forEach(([type]) => loadSection(type));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const type = entry.target.dataset.section;
+          if (type) loadSection(type);
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "700px 0px" }
+    );
+
+    sectionRefs.forEach(([type, ref]) => {
+      if (!ref.current) return;
+      ref.current.dataset.section = type;
+      observer.observe(ref.current);
+    });
+
+    return () => observer.disconnect();
+  }, [loadSection]);
 
   // Basic tag extraction from items (returns unique tags)
   const tags = useMemo(() => {
@@ -452,18 +588,6 @@ const Home = () => {
       accent: "#20c7d6",
     },
   ];
-
-  if (loading) {
-    return <HomeSkeleton />;
-  }
-
-  if (error) {
-    return (
-      <Box p={2}>
-        <Typography color="error">{error}</Typography>
-      </Box>
-    );
-  }
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default", background: "linear-gradient(180deg, rgba(108,99,255,0.08) 0%, transparent 38%)", py: { xs: 2, md: 3 } }}>
@@ -698,7 +822,7 @@ const Home = () => {
             </Stack>
           </Stack>
           <Box mt={2}>
-            <UserProfileCarousel />
+            <DeferredUserProfileCarousel />
           </Box>
         </Paper>
 
@@ -716,7 +840,14 @@ const Home = () => {
               </Button>
             </Stack>
 
-            {filteredEvents.length === 0 ? (
+            {sectionState.events.error ? (
+              <SectionError
+                message={sectionState.events.error}
+                onRetry={() => loadSection("events", true)}
+              />
+            ) : !sectionState.events.loaded ? (
+              <ListingSectionSkeleton />
+            ) : filteredEvents.length === 0 ? (
               <Typography color="text.secondary">No upcoming events found.</Typography>
             ) : (
               <>
@@ -785,7 +916,14 @@ const Home = () => {
               </Button>
             </Stack>
 
-            {filteredVenues.length === 0 ? (
+            {sectionState.venues.error ? (
+              <SectionError
+                message={sectionState.venues.error}
+                onRetry={() => loadSection("venues", true)}
+              />
+            ) : !sectionState.venues.loaded ? (
+              <ListingSectionSkeleton />
+            ) : filteredVenues.length === 0 ? (
               <Typography color="text.secondary">No venue listings available.</Typography>
             ) : (
               <>
@@ -846,7 +984,14 @@ const Home = () => {
               </Button>
             </Stack>
 
-            {filteredPerformances.length === 0 ? (
+            {sectionState.performances.error ? (
+              <SectionError
+                message={sectionState.performances.error}
+                onRetry={() => loadSection("performances", true)}
+              />
+            ) : !sectionState.performances.loaded ? (
+              <ListingSectionSkeleton />
+            ) : filteredPerformances.length === 0 ? (
               <Typography color="text.secondary">No entertainment listings available.</Typography>
             ) : (
               <>
@@ -907,7 +1052,14 @@ const Home = () => {
               </Button>
             </Stack>
 
-            {filteredServices.length === 0 ? (
+            {sectionState.services.error ? (
+              <SectionError
+                message={sectionState.services.error}
+                onRetry={() => loadSection("services", true)}
+              />
+            ) : !sectionState.services.loaded ? (
+              <ListingSectionSkeleton />
+            ) : filteredServices.length === 0 ? (
               <Typography color="text.secondary">No service listings available.</Typography>
             ) : (
               <>
@@ -954,77 +1106,79 @@ const Home = () => {
           </Paper>
         </Box>
 
-        {selectedEvent && (
-          <ListingDetailsModal
-            open={!!selectedEvent}
-            type="event"
-            data={selectedEvent}
-            onClose={() => setSelectedEvent(null)}
-            onAction={() => handleBuyTicket(selectedEvent)}
-          />
-        )}
+        <Suspense fallback={null}>
+          {selectedEvent && (
+            <ListingDetailsModal
+              open={!!selectedEvent}
+              type="event"
+              data={selectedEvent}
+              onClose={() => setSelectedEvent(null)}
+              onAction={() => handleBuyTicket(selectedEvent)}
+            />
+          )}
 
-        {isTicketModalOpen && selectedEvent && (
-          <TicketPurchase
-            event={selectedEvent}
-            open={isTicketModalOpen}
-            onClose={handleCloseModal}
-          />
-        )}
+          {isTicketModalOpen && selectedEvent && (
+            <TicketPurchase
+              event={selectedEvent}
+              open={isTicketModalOpen}
+              onClose={handleCloseModal}
+            />
+          )}
 
-        {isVenueModalOpen && selectedVenue && (
-          <ListingDetailsModal
-            open={!!selectedVenue}
-            type="venue"
-            data={selectedVenue}
-            onClose={() => setSelectedVenue(null)}
-            onAction={() => handleBookVenue(selectedVenue)}
-          />
-        )}
+          {isVenueModalOpen && selectedVenue && (
+            <ListingDetailsModal
+              open={!!selectedVenue}
+              type="venue"
+              data={selectedVenue}
+              onClose={() => setSelectedVenue(null)}
+              onAction={() => handleBookVenue(selectedVenue)}
+            />
+          )}
 
-        {isVenueBookingModalOpen && selectedVenue && (
-          <VenueBookingFormModal
-            venue={selectedVenue}
-            open={isVenueBookingModalOpen}
-            onClose={handleCloseModal}
-          />
-        )}
+          {isVenueBookingModalOpen && selectedVenue && (
+            <VenueBookingFormModal
+              venue={selectedVenue}
+              open={isVenueBookingModalOpen}
+              onClose={handleCloseModal}
+            />
+          )}
 
-        {isPerformanceModalOpen && selectedPerformance && (
-          <ListingDetailsModal
-            open={!!selectedPerformance}
-            type="performance"
-            data={selectedPerformance}
-            onClose={() => setSelectedPerformance(null)}
-            onAction={() => handleBookPerformance(selectedPerformance)}
-          />
-        )}
+          {isPerformanceModalOpen && selectedPerformance && (
+            <ListingDetailsModal
+              open={!!selectedPerformance}
+              type="performance"
+              data={selectedPerformance}
+              onClose={() => setSelectedPerformance(null)}
+              onAction={() => handleBookPerformance(selectedPerformance)}
+            />
+          )}
 
-        {isPerformanceBookingModalOpen && selectedPerformance && (
-          <PerformanceBookingFormModal
-            performance={selectedPerformance}
-            open={isPerformanceBookingModalOpen}
-            onClose={handleCloseModal}
-          />
-        )}
+          {isPerformanceBookingModalOpen && selectedPerformance && (
+            <PerformanceBookingFormModal
+              performance={selectedPerformance}
+              open={isPerformanceBookingModalOpen}
+              onClose={handleCloseModal}
+            />
+          )}
 
-        {isServiceModalOpen && selectedService && (
-          <ListingDetailsModal
-            open={!!selectedService}
-            type="service"
-            data={selectedService}
-            onClose={() => setSelectedService(null)}
-            onAction={() => handleBookService(selectedService)}
-          />
-        )}
+          {isServiceModalOpen && selectedService && (
+            <ListingDetailsModal
+              open={!!selectedService}
+              type="service"
+              data={selectedService}
+              onClose={() => setSelectedService(null)}
+              onAction={() => handleBookService(selectedService)}
+            />
+          )}
 
-        {isServiceBookingModalOpen && selectedService && (
-          <ServiceBookingFormModal
-            service={selectedService}
-            open={isServiceBookingModalOpen}
-            onClose={handleCloseModal}
-          />
-        )}
+          {isServiceBookingModalOpen && selectedService && (
+            <ServiceBookingFormModal
+              service={selectedService}
+              open={isServiceBookingModalOpen}
+              onClose={handleCloseModal}
+            />
+          )}
+        </Suspense>
       </Box>
     </Box>
   );
