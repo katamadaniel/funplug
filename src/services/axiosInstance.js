@@ -1,4 +1,5 @@
 import axios from 'axios';
+import * as Sentry from '@sentry/react';
 import { decodeToken } from '../utils/decodeToken';
 import { sanitizeAxiosError } from '../utils/errorHandler';
 
@@ -52,6 +53,18 @@ axiosInstance.interceptors.response.use(
   (error) => {
     if (error.response) {
       const status = error.response.status;
+
+      if (status >= 500) {
+        Sentry.captureException(error, {
+          tags: {
+            subsystem: 'api',
+            http_status: String(status),
+          },
+          extra: {
+            method: error.config?.method?.toUpperCase(),
+          },
+        });
+      }
       
       // Handle 401 Unauthorized
       if (status === 401) {
@@ -70,6 +83,16 @@ axiosInstance.interceptors.response.use(
       else if (status === 429) {
         console.warn('Rate limit exceeded');
       }
+    } else if (error.config) {
+      Sentry.captureException(error, {
+        tags: {
+          subsystem: 'api',
+          error_code: error.code || 'network_error',
+        },
+        extra: {
+          method: error.config?.method?.toUpperCase(),
+        },
+      });
     }
     
     return Promise.reject(sanitizeAxiosError(error));

@@ -1,3 +1,6 @@
+import "./instrument";
+import * as Sentry from "@sentry/react";
+import { createRoot } from "react-dom/client";
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
@@ -6,7 +9,18 @@ import reportWebVitals from './reportWebVitals';
 import { CustomThemeProvider } from "./theme/ThemeContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+const container = document.getElementById("root");
+// React 19+ reports errors through these hooks
+const root = createRoot(container, {
+  // Called when an error is thrown and not caught by an ErrorBoundary
+  onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
+    console.warn("Uncaught error", error, errorInfo.componentStack);
+  }),
+  // Called when React catches an error in an ErrorBoundary
+  onCaughtError: Sentry.reactErrorHandler(),
+  // Called when React automatically recovers from errors
+  onRecoverableError: Sentry.reactErrorHandler(),
+});
 root.render(
   <React.StrictMode>
     <CustomThemeProvider>

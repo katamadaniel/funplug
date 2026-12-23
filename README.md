@@ -18,6 +18,13 @@ The browser origin must be authorized for the exact client ID configured in the 
 
 Google signup requires accepting the platform terms and completing the profile before protected account features are available.
 
+## Sentry configuration
+
+Set `REACT_APP_SENTRY_DSN` to enable frontend error reporting. Tracing can be sampled with
+`REACT_APP_SENTRY_TRACES_SAMPLE_RATE` and privacy-masked error replay can be enabled with
+`REACT_APP_SENTRY_REPLAY_ENABLED=true`. Restart the development server or rebuild the application
+after changing these environment variables.
+
 ## Available Scripts
 
 In the project directory, you can run:

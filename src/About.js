@@ -10,10 +10,11 @@ import {
   Stack,
   useTheme,
 } from "@mui/material";
-import EventIcon from "@mui/icons-material/Event";
 import GroupsIcon from "@mui/icons-material/Groups";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import CelebrationIcon from "@mui/icons-material/Celebration";
+import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import usePageMeta from "./hooks/usePageMeta";
@@ -246,11 +247,135 @@ const About = () => {
       <Box
         sx={{
           py: { xs: 6, md: 8 },
-          bgcolor: "primary.main",
-          color: "primary.contrastText",
+          color: (theme) =>
+            theme.palette.mode === "dark" ? "#f8fafc" : "#182033",
+          position: "relative",
+          overflow: "hidden",
+          isolation: "isolate",
+          backgroundImage: (theme) =>
+            theme.palette.mode === "dark"
+              ? "linear-gradient(135deg, #121827 0%, #1d2638 55%, #273244 100%)"
+              : "linear-gradient(135deg, #edf0f5 0%, #e6e9ef 55%, #dde2ea 100%)",
+          borderTop: 1,
+          borderBottom: 1,
+          borderColor: "divider",
         }}
       >
-        <Container maxWidth="md">
+        <MotionBox
+          aria-hidden
+          animate={{ x: [0, 36, 0], y: [0, -12, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+          sx={{
+            position: "absolute",
+            width: { xs: 230, md: 520 },
+            height: { xs: 230, md: 520 },
+            right: { xs: "-170px", md: "-150px" },
+            top: { xs: "-155px", md: "-280px" },
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(108,99,255,.10) 0%, rgba(108,99,255,.03) 48%, transparent 72%)",
+            filter: "blur(3px)",
+            zIndex: -1,
+          }}
+        />
+        <MotionBox
+          aria-hidden
+          animate={{ rotate: [0, 360] }}
+          transition={{ duration: 90, repeat: Infinity, ease: "linear" }}
+          sx={{
+            position: "absolute",
+            width: { xs: 260, md: 420 },
+            height: { xs: 260, md: 420 },
+            left: { xs: "-190px", md: "-130px" },
+            bottom: { xs: "-210px", md: "-260px" },
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: "50%",
+            zIndex: -1,
+          }}
+        >
+          {[0, 120, 240].map((rotation) => (
+            <Box
+              key={rotation}
+              sx={{
+                position: "absolute",
+                width: 8,
+                height: 8,
+                left: "50%",
+                top: "50%",
+                borderRadius: "50%",
+                bgcolor: "primary.main",
+                opacity: 0.6,
+                transform: `rotate(${rotation}deg) translate(210px)`,
+              }}
+            />
+          ))}
+        </MotionBox>
+        {[
+          {
+            label: "Discover talent",
+            icon: <CelebrationIcon sx={{ fontSize: 18 }} />,
+            left: "7%",
+            top: "18%",
+            delay: 0,
+          },
+          {
+            label: "Find the venue",
+            icon: <LocationOnIcon sx={{ fontSize: 18 }} />,
+            right: "7%",
+            top: "25%",
+            delay: 1,
+          },
+          {
+            label: "Book & celebrate",
+            icon: <ConfirmationNumberIcon sx={{ fontSize: 18 }} />,
+            left: "10%",
+            bottom: "12%",
+            delay: 2,
+          },
+        ].map((item) => (
+          <MotionBox
+            key={item.label}
+            aria-hidden
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ y: [0, -4, 0] }}
+            transition={{
+              duration: 7,
+              delay: item.delay,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            sx={{
+              display: { xs: "none", md: "flex" },
+              position: "absolute",
+              left: item.left,
+              right: item.right,
+              top: item.top,
+              bottom: item.bottom,
+              alignItems: "center",
+              gap: 0.75,
+              px: 1.25,
+              py: 0.9,
+              borderRadius: 2,
+              border: 1,
+              borderColor: "divider",
+              bgcolor: "background.paper",
+              color: "text.primary",
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+              zIndex: -1,
+              boxShadow: (theme) =>
+                theme.palette.mode === "dark"
+                  ? "0 12px 30px rgba(0,0,0,.22)"
+                  : "0 12px 30px rgba(24,32,51,.08)",
+            }}
+          >
+            {item.icon}
+            {item.label}
+          </MotionBox>
+        ))}
+        <Container maxWidth="md" sx={{ position: "relative", zIndex: 1 }}>
           <MotionBox
             variants={fadeUp}
             initial="hidden"
@@ -259,7 +384,29 @@ const About = () => {
             transition={{ duration: 0.6 }}
             textAlign="center"
           >
-            <EventIcon sx={{ fontSize: 48, mb: 2 }} />
+            <Box sx={{ position: "relative", display: "inline-flex", mb: 2 }}>
+              <MotionBox
+                animate={{ y: [0, -4, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                sx={{
+                  width: 76,
+                  height: 76,
+                  display: "grid",
+                  placeItems: "center",
+                  borderRadius: "24px",
+                  border: 1,
+                  borderColor: "divider",
+                  bgcolor: "background.paper",
+                  color: "primary.main",
+                  boxShadow: (theme) =>
+                    theme.palette.mode === "dark"
+                      ? "0 18px 45px rgba(0,0,0,.25)"
+                      : "0 18px 45px rgba(24,32,51,.10)",
+                }}
+              >
+                <ConfirmationNumberIcon sx={{ fontSize: 42, transform: "rotate(-8deg)" }} />
+              </MotionBox>
+            </Box>
             <Typography variant="h4" fontWeight={700} gutterBottom>
               Your Gateway to Stress-Free Events
             </Typography>
@@ -271,7 +418,7 @@ const About = () => {
             <Button
               variant="contained"
               size="large"
-              color="secondary"
+              color="primary"
               onClick={() => navigate("/signup")}
               sx={{ borderRadius: 3, px: 5 }}
             >

@@ -301,7 +301,23 @@ const Login = ({ setIsAuthenticated, setUser, setProfileComplete }) => {
           onClose={handleCloseToast}
           severity={toast.severity}
           variant="filled"
-          sx={{ width: "100%", borderRadius: 2, boxShadow: 4 }}
+          sx={(theme) => {
+            const paletteColor =
+              toast.severity === "success"
+                ? theme.palette.primary
+                : theme.palette[toast.severity] || theme.palette.info;
+
+            return {
+              width: "100%",
+              borderRadius: 2,
+              boxShadow: 4,
+              bgcolor: paletteColor.main,
+              color: paletteColor.contrastText,
+              "& .MuiAlert-icon, & .MuiAlert-action": {
+                color: "inherit",
+              },
+            };
+          }}
         >
           {toast.message}
         </Alert>

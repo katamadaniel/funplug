@@ -40,7 +40,6 @@ const Header = ({ isAuthenticated, user, onLogout }) => {
 
   const navigateAndScroll = (path) => {
     navigate(path);
-    window.scrollTo({ top: 0, behavior: "smooth" });
     setAnchorEl(null);
     setMobileMenu(null);
   };

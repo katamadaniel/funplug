@@ -1,4 +1,5 @@
 import React from "react";
+import * as Sentry from "@sentry/react";
 
 class ErrorBoundary extends React.Component {
   state = { hasError: false };
@@ -8,6 +9,10 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
+    Sentry.captureException(error, {
+      tags: { boundary: "react" },
+      extra: { componentStack: info?.componentStack },
+    });
     console.error("UI crash:", error, info);
   }
 
